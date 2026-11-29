@@ -208,3 +208,12 @@ steps, 46 minutes, with 98-99 % success over all training episodes.
   (`runs/stage4/eval.md`).
 - Caveat: compact shapes from the same generator were part of training, though not these 20. The long random walks
   and the larger flat shapes are outside the training range.
+
+## Using a network in the browser
+
+    PYTHONPATH=. python train/export_web.py runs/stage4/model_final.zip:stage4 --vectors
+
+writes `../src/models/stage4.json` (actor only, float32 in base64, about 0.7 MB) for `src/snake5.html` and, with
+`--vectors`, `../test/policy-vectors.json` for `test/policy.test.js` (needs torch and sb3-contrib, not MuJoCo: the
+reference trajectories use the exact kinematic executor). The checked-in files were written with
+`runs/stage4/model_final.zip:stage4 runs/stage3/model_final.zip:stage3 runs/stage2/model_final.zip:stage2`.
