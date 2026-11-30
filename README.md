@@ -72,8 +72,9 @@ shape and watch the network move the snake there, one quarter turn at a time.
   `src/policy.js` is a plain JavaScript port of the actor of `ChainPolicy` (no dependencies, about 3 M multiply-adds
   per step); `test/policy.test.js` checks it against logits from stable-baselines3 and checks that it makes the same
   moves as the Python environment with the exact executor, including a 200-step failure of stage 3.
-- Target: examples (Ball, Snowflake, Cobra, unseen shapes from `sim/runs/unseen/`), a random shape (40 free twists
-  from the stick), or **Current shape**: build or type a shape, press Current shape, then Straight.
+- Target: examples (Ball, Snowflake, Cobra, unseen shapes from `sim/runs/unseen/`), any shape typed in Wolter
+  notation (**Set target** or Enter; the field always shows the current target), a random shape (40 free twists
+  from the stick), or **Current shape**: build a shape by hand, press Current shape, then Straight.
 - Run, Step and Straight control the network. It starts from whatever shape is shown, so you can also twist by hand
   and let it continue. The panel shows the network's five most likely moves for the last step with their
   probabilities; blocked tries (sweep check) wiggle in red and set the `blocked` flag, as in the training environment.
