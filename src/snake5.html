@@ -78,6 +78,19 @@
             pointer-events: auto;
         }
         #net label, #net .small { display: block; font-size: 0.8rem; color: #888; margin-bottom: 4px; }
+        #target-input {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 6px;
+            background: #111;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            user-select: text;
+        }
         #net select {
             width: 100%;
             box-sizing: border-box;
@@ -142,7 +155,9 @@
             <select id="net-select"></select>
             <label for="target-select" style="margin-top:8px">Target shape</label>
             <select id="target-select"><option value="">(choose an example)</option></select>
+            <textarea id="target-input" rows="2" spellcheck="false" aria-label="Target shape in Wolter notation" placeholder="or type a target in Wolter notation, e.g. 2R2-3L2-4L2"></textarea>
             <div class="row">
+                <button id="btn-target-set" title="Use the shape typed above as the target (Enter)">Set target</button>
                 <button id="btn-target-current" class="secondary" title="Use the shape shown now as the target">Current shape</button>
                 <button id="btn-target-random" class="secondary" title="Random shape, 40 free twists from the stick">Random</button>
             </div>
@@ -166,7 +181,7 @@
             <p>• <strong>Left Click</strong> segment to twist 90°</p>
             <p>• <strong>Right Click</strong> segment to twist -90°</p>
             <p>• Manual moves obey physics; the network continues from the shape you leave it in</p>
-            <p>• The network starts from the shape shown when you press Run or Step. Own target: build it by hand (or type it), press <strong>Current shape</strong>, then <strong>Straight</strong></p>
+            <p>• The network starts from the shape shown when you press Run or Step. Own target: type it in Wolter notation and press <strong>Set target</strong> (or Enter), or build it by hand, press <strong>Current shape</strong>, then <strong>Straight</strong></p>
             <p>• URL: <code>?net=stage4&amp;target=Ball&amp;speed=6&amp;sample=1</code></p>
         </div>
     </div>
@@ -580,9 +595,35 @@
             net.last = null;
             net.lastResult = null;
             ghost.show(net.target, snake.angles);
+            document.getElementById('target-input').value = toNotation(net.target);
             frameView();
             updateNetInfo();
             return true;
+        }
+
+        // Target typed in Wolter notation ("" is the straight stick).
+        function setTargetFromInput() {
+            if (isAnimating) return;
+            const text = document.getElementById('target-input').value.trim();
+            let angles;
+            try {
+                angles = parseNotation(text);
+            } catch (e) {
+                updateStatus(`Target: ${e.message}`, true);
+                return;
+            }
+            const collisions = K.findCollisions(angles);
+            if (collisions.length > 0) {
+                const [i, j] = collisions[0];
+                updateStatus(`Invalid target: segments ${i + 1} and ${j + 1} overlap.`, true);
+                return;
+            }
+            const notation = toNotation(angles);
+            const example = Array.from(document.getElementById('target-select').options).find(o => o.value && o.value === notation);
+            if (setTarget(angles, example ? example.textContent : (notation || 'straight stick'))) {
+                document.getElementById('target-select').value = example ? example.value : '';
+                updateStatus('Target set. Press Run or Step.');
+            }
         }
 
         // Random target: random free twists from the straight stick.
@@ -817,6 +858,13 @@
             targetSelect.addEventListener('change', () => {
                 if (!targetSelect.value) return;
                 setTarget(parseNotation(targetSelect.value), targetSelect.options[targetSelect.selectedIndex].textContent);
+            });
+            document.getElementById('btn-target-set').addEventListener('click', setTargetFromInput);
+            document.getElementById('target-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setTargetFromInput();
+                }
             });
             document.getElementById('btn-target-current').addEventListener('click', () => {
                 if (isAnimating) return;
