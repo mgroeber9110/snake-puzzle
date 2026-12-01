@@ -1,0 +1,42 @@
+[
+ {
+  "name": "Ball",
+  "notation": "1R1-2L3-2R3-3L1-3R1-4L1-4R1-5L3-5R3-6L3-6R3-7L1-7R1-8L3-8R3-9L1-9R1-10L1-10R1-11L3-11R3-12L3-12R3"
+ },
+ {
+  "name": "Snowflake",
+  "notation": "1R3-2L1-2R3-3L3-3R1-4L3-4R1-5L1-5R3-6L1-6R3-7L3-7R1-8L3-8R1-9L1-9R3-10L1-10R3-11L3-11R1-12L3-12R1"
+ },
+ {
+  "name": "Cobra",
+  "notation": "2L3-2R3-3L1-3R1-4L1-4R1-5L3-5R3-6L3-6R3-7L1-7R3-8L1-9L1-9R1-11L2-12R1"
+ },
+ {
+  "name": "Unseen: flat, 18 random half turns",
+  "notation": "2L2-5L2-6R2-9R2-11L2-12R2"
+ },
+ {
+  "name": "Unseen: flat, 24 random half turns",
+  "notation": "2R2-3R2-5L2-6R2-7R2-8R2-10R2-11R2"
+ },
+ {
+  "name": "Unseen: 60 random moves from the stick",
+  "notation": "2L2-3L1-3R1-4L3-4R3-5L3-6L3-7L3-7R2-8L1-9L3-9R1-10L3-11L2-11R1"
+ },
+ {
+  "name": "Unseen: 100 random moves from the stick",
+  "notation": "1R3-2L3-2R1-3R1-4L1-4R2-5R2-6L1-6R1-7L3-8L2-9L2-9R3-10L1-10R2-11L3-11R3"
+ },
+ {
+  "name": "Unseen: compact 3D #1",
+  "notation": "1R1-2L3-2R1-3L3-3R2-4L3-4R2-5L1-5R2-6R3-7L1-7R1-8L1-9L2-9R1-10L1-10R3-11L3-11R3-12L3-12R1"
+ },
+ {
+  "name": "Unseen: compact 3D #2",
+  "notation": "1R1-2L3-3L1-3R1-4L2-4R3-5L1-6L1-6R2-8L3-8R3-9L2-10R2-11L1-11R1-12L3"
+ },
+ {
+  "name": "Unseen: compact 3D, hard (stage 4 gets stuck, try sampling)",
+  "notation": "2L3-2R1-3L1-3R2-5L2-5R3-7L3-7R2-8R1-9L2-10L3-10R2-11L1-12L2-12R1"
+ }
+]
