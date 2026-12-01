@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A 3D simulation of a Rubik's Snake using Three.js, where the trained neural network moves the snake step by step to a chosen target shape.">
+    <meta name="keywords" content="Rubik's Snake, 3D simulation, Three.js, WebGL">
+    <link rel="canonical" href="https://www.mgroeber.de/misc/snake5.html"/> 
+    <title>Rubik's Snake Simulation (trained network)</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #1a1a1a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; }
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            pointer-events: none; /* Let clicks pass through around buttons */
+            user-select: none;
+            max-width: 300px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        h1 { margin: 0 0 10px 0; font-size: 1.2rem; border-bottom: 1px solid #444; padding-bottom: 10px; }
+        p { margin: 5px 0; font-size: 0.9rem; color: #ccc; }
+        .status { font-weight: bold; color: #4ade80; }
+        .error { color: #f87171; transition: color 0.3s; }
+        
+        /* Interactive Controls */
+        #controls {
+            margin-top: 15px;
+            pointer-events: auto; /* Re-enable clicks for buttons */
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover { background: #2563eb; }
+        button:active { transform: scale(0.95); }
+        button.stop { background: #ef4444; }
+        button.stop:hover { background: #dc2626; }
+        
+        #notation {
+            margin-top: 15px;
+            pointer-events: auto;
+        }
+        #notation label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 4px; }
+        #notation-input {
+            width: 100%;
+            box-sizing: border-box;
+            background: #111;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            user-select: text;
+        }
+        #notation .row { display: flex; gap: 10px; margin-top: 8px; }
+
+        #net {
+            margin-top: 15px;
+            border-top: 1px solid #444;
+            padding-top: 10px;
+            pointer-events: auto;
+        }
+        #net label, #net .small { display: block; font-size: 0.8rem; color: #888; margin-bottom: 4px; }
+        #target-input {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 6px;
+            background: #111;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            user-select: text;
+        }
+        #net select {
+            width: 100%;
+            box-sizing: border-box;
+            background: #111;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 4px;
+            font-size: 0.8rem;
+        }
+        #net .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+        #net button { padding: 6px 10px; }
+        #net button.secondary { background: #374151; }
+        #net button.secondary:hover { background: #4b5563; }
+        #net input[type=range] { flex: 1; }
+        #net-info { font-size: 0.8rem; color: #ccc; margin-top: 8px; }
+        #net-info .ok { color: #4ade80; font-weight: bold; }
+        #net-info .bad { color: #f87171; font-weight: bold; }
+        #net-info .blocked { color: #fbbf24; }
+        table.probs { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 0.75rem; }
+        table.probs td { padding: 1px 3px; white-space: nowrap; }
+        table.probs td.bar { width: 40%; }
+        table.probs td.bar span { display: block; height: 8px; background: #60a5fa; border-radius: 2px; }
+        table.probs tr.chosen td { color: #4ade80; font-weight: bold; }
+        table.probs tr.chosen td.bar span { background: #4ade80; }
+
+        .instructions {
+            margin-top: 15px;
+            font-size: 0.8rem;
+            color: #888;
+            border-top: 1px solid #444;
+            padding-top: 10px;
+        }
+    </style>
+    <!-- Import Map for Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="ui">
+        <h1>Rubik's Snake</h1>
+        <p>Status: <span id="status" class="status">Ready</span></p>
+        <p>Moves: <span id="move-count">0</span></p>
+        
+        <div id="notation">
+            <label for="notation-input">Shape (<a href="http://thomas-wolter.de/rubik_notation_en.html" target="_blank" style="color:#888">Wolter notation</a>)</label>
+            <textarea id="notation-input" rows="3" spellcheck="false" placeholder="straight (e.g. 2R2-3L2-4L2)"></textarea>
+            <div class="row">
+                <button id="btn-set-shape">Set Shape</button>
+                <button id="btn-copy-shape">Copy</button>
+            </div>
+        </div>
+
+        <div id="net">
+            <label for="net-select">Network</label>
+            <select id="net-select"></select>
+            <label for="target-select" style="margin-top:8px">Target shape</label>
+            <select id="target-select"><option value="">(choose an example)</option></select>
+            <textarea id="target-input" rows="2" spellcheck="false" aria-label="Target shape in Wolter notation" placeholder="or type a target in Wolter notation, e.g. 2R2-3L2-4L2"></textarea>
+            <div class="row">
+                <button id="btn-target-set" title="Use the shape typed above as the target (Enter)">Set target</button>
+                <button id="btn-target-current" class="secondary" title="Use the shape shown now as the target">Current shape</button>
+                <button id="btn-target-random" class="secondary" title="Random shape, 40 free twists from the stick">Random</button>
+            </div>
+            <div class="row">
+                <button id="btn-net-run">Run</button>
+                <button id="btn-net-step">Step</button>
+                <button id="btn-net-straight" class="stop" title="Start again from the straight stick">Straight</button>
+            </div>
+            <div class="row">
+                <span class="small" style="margin:0">Speed</span>
+                <input type="range" id="net-speed" min="1" max="10" value="4" aria-label="Animation speed">
+            </div>
+            <div class="row">
+                <label style="margin:0" title="Draw each move from the network's probabilities instead of taking the most likely one"><input type="checkbox" id="net-sample"> Sample moves</label>
+                <label style="margin:0"><input type="checkbox" id="show-target" checked> Show target</label>
+            </div>
+            <div id="net-info">Loading network...</div>
+        </div>
+
+        <div class="instructions">
+            <p>• <strong>Left Click</strong> segment to twist 90°</p>
+            <p>• <strong>Right Click</strong> segment to twist -90°</p>
+            <p>• Manual moves obey physics; the network continues from the shape you leave it in</p>
+            <p>• The network starts from the shape shown when you press Run or Step. Own target: type it in Wolter notation and press <strong>Set target</strong> (or Enter), or build it by hand, press <strong>Current shape</strong>, then <strong>Straight</strong></p>
+            <p>• URL: <code>?net=stage4&amp;target=Ball&amp;speed=6&amp;sample=1</code></p>
+        </div>
+    </div>
+    <div id="canvas-container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import * as K from './kinematics.js';
+        import { isTwistFree } from './sweep.js';
+        import { parseNotation, toNotation, pieceOf } from './notation.js';
+        import { loadPolicy, NetworkController, actionMove, shapeDistance, isShape } from './policy.js';
+
+        // --- Configuration ---
+        const SEGMENT_COUNT = K.NUM_WEDGES;
+        const SEGMENT_SIZE = 2; 
+        const ANIMATION_SPEED = 0.1; 
+        const COLORS = {
+            A: 0xcc3333, // Red
+            B: 0xffffff, // White
+            HOVER: 0xffd700, // Gold
+            ERROR: 0xff0000 // Bright Red
+        };
+
+        // --- Global State ---
+        let scene, camera, renderer, controls;
+        let snake; 
+        let ghost;
+        let isAnimating = false;
+        let moveCount = 0;
+        
+        // Raycasting
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let intersectedSegment = null;
+        const collisionObjects = []; // Invisible collision geometry for hit detection
+
+        // --- Initialization ---
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x222222);
+            scene.fog = new THREE.Fog(0x222222, 20, 100);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(25, 25, 25);
+            camera.lookAt(0, 0, 0);
+            
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Controls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.autoRotate = false;
+            controls.autoRotateSpeed = 1.0;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+            dirLight.position.set(10, 20, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            const d = 30;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            dirLight.shadow.bias = -0.0005;
+            scene.add(dirLight);
+
+            // Floor
+            const floorGeo = new THREE.PlaneGeometry(200, 200);
+            const floorMat = new THREE.MeshStandardMaterial({ 
+                color: 0x151515, 
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -10;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // Create Snakes
+            snake = new Snake(scene);
+            ghost = new Ghost(scene);
+            window.snakeView = { scene, camera, snake, ghost }; // for automated checks
+
+            // Events
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerdown', onPointerDown);
+            
+            // Prevent context menu on right click
+            window.addEventListener('contextmenu', (e) => e.preventDefault());
+            
+            // UI Buttons
+            // Shape notation
+            document.getElementById('btn-set-shape').addEventListener('click', setShapeFromInput);
+            document.getElementById('notation-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setShapeFromInput();
+                }
+            });
+            document.getElementById('btn-copy-shape').addEventListener('click', () => {
+                navigator.clipboard?.writeText(toNotation(snake.angles));
+                updateStatus("Shape copied.");
+            });
+            showNotation();
+            updateViewOffset();
+            initNetwork();
+
+            // Start Render Loop
+            requestAnimationFrame(animate);
+            
+            // Initial Status
+            updateStatus("Choose a target shape, then press Run or Step.");
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            updateViewOffset();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function onPointerMove(event) {
+            pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = - (event.clientY / window.innerHeight) * 2 + 1;
+        }
+
+        function onPointerDown(event) {
+            // Ignore if clicking on UI
+            if (['BUTTON', 'TEXTAREA', 'A', 'SELECT', 'INPUT', 'OPTION', 'LABEL'].includes(event.target.tagName)) return;
+            if (event.target.closest && event.target.closest('#ui')) return;
+            if (net.running) return;
+            
+            if (intersectedSegment && !isAnimating) {
+                // Determine direction: Left Click (+), Right Click (-)
+                const direction = event.button === 2 ? -1 : 1;
+                
+                // Find index
+                const index = snake.segments.indexOf(intersectedSegment);
+                
+                if (index > 0) {
+                    // Segment i turns about the joint to its predecessor.
+                    tryManualTwist(index - 1, direction);
+                } else {
+                    updateStatus("Cannot twist anchor segment.", true);
+                    setTimeout(() => updateStatus("Ready"), 1000);
+                }
+            }
+        }
+
+        // --- Geometry ---
+        function createWedgeGeometry(size) {
+            const h = size / 2;
+            const vertices = new Float32Array([
+                -h, -h,  h, // 0: BLF
+                 h, -h,  h, // 1: BRF
+                 h, -h, -h, // 2: BRB
+                -h, -h, -h, // 3: BLB
+                -h,  h, -h, // 4: TLB
+                 h,  h, -h, // 5: TRB
+            ]);
+            
+            // Fixed Winding Order so normals point OUTWARD
+            const indices = [
+                // Bottom Face (y = -h) -> Normal Down
+                0, 2, 1,  0, 3, 2,
+                
+                // Back Face (z = -h) -> Normal Back
+                3, 4, 5,  3, 5, 2,
+                
+                // Left Face (x = -h) -> Normal Left
+                0, 4, 3,
+                
+                // Right Face (x = h) -> Normal Right
+                1, 2, 5,
+                
+                // Slope Face -> Normal Up/Front
+                0, 1, 5,  0, 5, 4
+            ];
+            
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+            geometry.setIndex(indices);
+            geometry.computeVertexNormals();
+            return geometry;
+        }
+
+        // --- Snake Class ---
+        // Rendering only: the joint angles live in `angles` and every segment's
+        // pose comes from the kinematics module.
+        class Snake {
+            constructor(sceneContext) {
+                this.segments = [];
+                this.groups = [];
+                this.angles = K.straight(SEGMENT_COUNT);
+                this.root = new THREE.Group();
+                // Keep the previous on-screen orientation of the anchor segment.
+                this.root.rotation.x = Math.PI / 2;
+                
+                const geo = createWedgeGeometry(SEGMENT_SIZE);
+                // Materials - Enable DoubleSide to ensure Raycasting works from all angles
+                this.matA = new THREE.MeshStandardMaterial({ 
+                    color: COLORS.A, 
+                    roughness: 0.2, 
+                    transparent: true, 
+                    opacity: 0.9,
+                    side: THREE.DoubleSide
+                });
+                this.matB = new THREE.MeshStandardMaterial({ 
+                    color: COLORS.B, 
+                    roughness: 0.2, 
+                    transparent: true, 
+                    opacity: 0.9,
+                    side: THREE.DoubleSide
+                });
+                this.matHover = new THREE.MeshStandardMaterial({ 
+                    color: COLORS.HOVER, 
+                    roughness: 0.2,
+                    side: THREE.DoubleSide
+                });
+                this.matMove = new THREE.MeshStandardMaterial({
+                    color: 0x4ade80,
+                    roughness: 0.2,
+                    emissive: 0x0a3d1a,
+                    side: THREE.DoubleSide
+                });
+                this.matError = new THREE.MeshStandardMaterial({ 
+                    color: COLORS.ERROR, 
+                    roughness: 0.2, 
+                    emissive: 0x550000,
+                    side: THREE.DoubleSide
+                });
+
+                const edgeGeo = new THREE.EdgesGeometry(geo);
+                const edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, opacity: 0.2 });
+                const collisionGeo = new THREE.BoxGeometry(SEGMENT_SIZE * 0.9, SEGMENT_SIZE * 1.2, SEGMENT_SIZE * 0.9);
+                const collisionMat = new THREE.MeshBasicMaterial({ visible: false });
+
+                for (let i = 0; i < SEGMENT_COUNT; i++) {
+                    // Each segment group is placed directly from the kinematic pose.
+                    const group = new THREE.Group();
+                    group.matrixAutoUpdate = false;
+
+                    const segmentMesh = new THREE.Mesh(geo, i % 2 === 0 ? this.matA : this.matB);
+                    segmentMesh.castShadow = true;
+                    segmentMesh.receiveShadow = true;
+                    
+                    // Store original material for hover reset
+                    segmentMesh.userData.originalMat = i % 2 === 0 ? this.matA : this.matB;
+                    segmentMesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
+                    group.add(segmentMesh);
+                    
+                    // Invisible box for better hover/click detection from all angles
+                    const collisionBox = new THREE.Mesh(collisionGeo, collisionMat);
+                    collisionBox.userData.segmentMesh = segmentMesh;
+                    collisionObjects.push(collisionBox);
+                    group.add(collisionBox);
+
+                    this.root.add(group);
+                    this.segments.push(segmentMesh);
+                    this.groups.push(group);
+                }
+
+                this.setPose(this.angles);
+                sceneContext.add(this.root);
+            }
+
+            // Place all segments for the given (possibly fractional) joint angles in quarter turns.
+            setPose(angles) {
+                const poses = K.forwardKinematics(angles);
+                poses.forEach((pose, i) => {
+                    const r = pose.rotation;
+                    const p = pose.position.map(v => v * SEGMENT_SIZE);
+                    this.groups[i].matrix.set(
+                        r[0], r[1], r[2], p[0],
+                        r[3], r[4], r[5], p[1],
+                        r[6], r[7], r[8], p[2],
+                        0, 0, 0, 1
+                    );
+                    this.groups[i].matrixWorldNeedsUpdate = true;
+                });
+            }
+        }
+
+        // --- Target ghost ---
+        // A translucent copy of the snake in the target shape, placed next to
+        // the snake so both can be compared while the network works.
+
+        class Ghost {
+            constructor(sceneContext) {
+                this.root = new THREE.Group();
+                this.root.rotation.x = Math.PI / 2;
+                this.groups = [];
+                const geo = createWedgeGeometry(SEGMENT_SIZE);
+                const mat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.18, depthWrite: false });
+                const edges = new THREE.EdgesGeometry(geo);
+                const edgeMat = new THREE.LineBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.7 });
+                for (let i = 0; i < SEGMENT_COUNT; i++) {
+                    const group = new THREE.Group();
+                    group.matrixAutoUpdate = false;
+                    group.add(new THREE.Mesh(geo, mat));
+                    group.add(new THREE.LineSegments(edges, edgeMat));
+                    this.root.add(group);
+                    this.groups.push(group);
+                }
+                this.root.visible = false;
+                sceneContext.add(this.root);
+            }
+
+            // `start`: the snake's start shape; the ghost is placed beside it along X.
+            show(angles, start) {
+                const poses = K.forwardKinematics(angles);
+                const xs = poses.map(p => p.position[0]);
+                const startXs = K.forwardKinematics(start).map(p => p.position[0]);
+                const shift = (Math.max(...startXs) - Math.min(...xs) + 6) * SEGMENT_SIZE;
+                poses.forEach((pose, i) => {
+                    const r = pose.rotation;
+                    const p = pose.position.map(v => v * SEGMENT_SIZE);
+                    this.groups[i].matrix.set(
+                        r[0], r[1], r[2], p[0] + shift,
+                        r[3], r[4], r[5], p[1],
+                        r[6], r[7], r[8], p[2],
+                        0, 0, 0, 1
+                    );
+                    this.groups[i].matrixWorldNeedsUpdate = true;
+                });
+                this.root.visible = document.getElementById('show-target').checked;
+            }
+
+            hide() { this.root.visible = false; }
+        }
+
+        // --- Trained network ---
+        // The network (src/policy.js, weights from sim/train/export_web.py) is
+        // run live: each step it sees the current shape, the target and which
+        // moves were blocked or lead back to a shape seen before, and picks one
+        // quarter turn. Blocked moves (the sweep check finds a collision on the
+        // way) are shown as a short wiggle and do not change the shape, exactly
+        // like in the training environment.
+        const MAX_STEPS = 200;
+        const NETWORKS = [
+            { name: 'stage4', label: 'Stage 4 (avoids loops, best on unseen shapes)' },
+            { name: 'stage3', label: 'Stage 3 (Ball, Snowflake, Cobra)' },
+            { name: 'stage2', label: 'Stage 2 (flat shapes)' },
+        ];
+        const net = {
+            policies: {},        // name -> ChainPolicy
+            policy: null,
+            controller: null,
+            target: null,        // target angles
+            targetLabel: '',
+            stale: true,         // shape or target changed since the controller was reset
+            running: false,
+            finished: false,
+            last: null,          // last decision, for the info panel
+            lastResult: null,
+        };
+        window.netState = net; // for automated checks
+
+        function moveLabel(joint, direction) {
+            const { piece, side } = pieceOf(joint);
+            return `joint ${joint + 1} (${piece}${side}) ${direction > 0 ? '+' : '−'}90°`;
+        }
+
+        async function selectNetwork(name) {
+            const select = document.getElementById('net-select');
+            select.disabled = true;
+            try {
+                if (!net.policies[name]) {
+                    updateStatus(`Loading network ${name}...`);
+                    net.policies[name] = await loadPolicy(`models/${name}.json`);
+                }
+                net.policy = net.policies[name];
+                net.controller = new NetworkController(net.policy);
+                net.stale = true;
+                updateStatus(`Network ${name} ready.`);
+            } catch (e) {
+                updateStatus(`Could not load network ${name} (${e.message})`, true);
+            } finally {
+                select.disabled = false;
+                updateNetInfo();
+            }
+        }
+
+        function setTarget(angles, label) {
+            const collisions = K.findCollisions(angles);
+            if (collisions.length > 0) {
+                updateStatus('Target is invalid: wedges overlap.', true);
+                return false;
+            }
+            stopNetwork();
+            net.target = angles.slice();
+            net.targetLabel = label;
+            net.stale = true;
+            net.finished = false;
+            net.last = null;
+            net.lastResult = null;
+            ghost.show(net.target, snake.angles);
+            document.getElementById('target-input').value = toNotation(net.target);
+            frameView();
+            updateNetInfo();
+            return true;
+        }
+
+        // Target typed in Wolter notation ("" is the straight stick).
+        function setTargetFromInput() {
+            if (isAnimating) return;
+            const text = document.getElementById('target-input').value.trim();
+            let angles;
+            try {
+                angles = parseNotation(text);
+            } catch (e) {
+                updateStatus(`Target: ${e.message}`, true);
+                return;
+            }
+            const collisions = K.findCollisions(angles);
+            if (collisions.length > 0) {
+                const [i, j] = collisions[0];
+                updateStatus(`Invalid target: segments ${i + 1} and ${j + 1} overlap.`, true);
+                return;
+            }
+            const notation = toNotation(angles);
+            const example = Array.from(document.getElementById('target-select').options).find(o => o.value && o.value === notation);
+            if (setTarget(angles, example ? example.textContent : (notation || 'straight stick'))) {
+                document.getElementById('target-select').value = example ? example.value : '';
+                updateStatus('Target set. Press Run or Step.');
+            }
+        }
+
+        // Random target: random free twists from the straight stick.
+        function randomTarget(moves = 40) {
+            let a = K.straight(SEGMENT_COUNT);
+            for (let k = 0; k < moves; k++) {
+                const options = K.validMoves(a);
+                while (options.length) {
+                    const [m] = options.splice(Math.floor(Math.random() * options.length), 1);
+                    if (isTwistFree(a, m.joint, m.direction)) { a = K.twist(a, m.joint, m.direction); break; }
+                }
+            }
+            return a;
+        }
+
+        function ensureController() {
+            if (!net.controller || !net.target) return false;
+            if (net.stale) {
+                net.controller.reset(snake.angles, net.target);
+                net.stale = false;
+                net.finished = false;
+                moveCount = 0;
+                document.getElementById('move-count').innerText = moveCount;
+            }
+            return true;
+        }
+
+        function speed() {
+            // 1 (slow) .. 10 (fast): animation step per frame
+            return 0.03 * Math.pow(1.45, Number(document.getElementById('net-speed').value) - 1);
+        }
+
+        async function networkStep() {
+            if (isAnimating || net.finished || !ensureController()) return false;
+            const c = net.controller;
+            if (c.done || c.steps >= MAX_STEPS) { finish(); return false; }
+            const deterministic = !document.getElementById('net-sample').checked;
+            const d = c.decide({ deterministic });
+            if (!d) { updateStatus('No move possible.', true); finish(); return false; }
+            net.last = d;
+            if (!net.running) updateStatus(`Step ${c.steps + 1}: ${moveLabel(d.joint, d.direction)}`);
+            updateNetInfo();
+            const result = c.apply(d.action);
+            net.lastResult = result;
+            const mesh = snake.segments[d.joint + 1];
+            if (result.blocked) {
+                flashError(mesh);
+                await animateWiggle(d.joint, d.direction, speed());
+            } else {
+                highlight(mesh);
+                await animateMove(d.joint, d.direction, speed());
+                moveCount++;
+                document.getElementById('move-count').innerText = moveCount;
+            }
+            if (!sameAngles(snake.angles, c.angles)) {  // must not happen: view and controller disagree
+                snake.angles = c.angles.slice();
+                snake.setPose(snake.angles);
+            }
+            if (c.done || c.steps >= MAX_STEPS) finish();
+            updateNetInfo();
+            return true;
+        }
+
+        function finish() {
+            net.finished = true;
+            net.running = false;
+            const c = net.controller;
+            if (c.done) updateStatus(`Target reached in ${moveCount} moves.`);
+            else updateStatus(`Stopped after ${MAX_STEPS} steps: target not reached.`, true);
+            frameView();
+            updateNetInfo();
+        }
+
+        async function runLoop() {
+            while (net.running && !net.finished) {
+                const moved = await networkStep();
+                if (!moved) break;
+            }
+            net.running = false;
+            updateNetInfo();
+        }
+
+        function stopNetwork() {
+            net.running = false;
+            updateNetInfo();
+        }
+
+        function highlight(mesh) {
+            const original = mesh.userData.originalMat;
+            mesh.material = snake.matMove;
+            setTimeout(() => { if (mesh.material === snake.matMove) mesh.material = original; }, 400);
+        }
+
+        // Point the camera at the snake and, if shown, the target ghost. The view
+        // direction is the one in which the target (or the snake) looks widest,
+        // so flat shapes like the Snowflake are seen from the front, not edge-on.
+        function frameView() {
+            const box = new THREE.Box3().setFromObject(snake.root);
+            const subject = ghost.root.visible ? ghost : snake;
+            if (ghost.root.visible) box.union(new THREE.Box3().setFromObject(ghost.root));
+            const center = box.getCenter(new THREE.Vector3());
+            const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+
+            subject.root.updateMatrixWorld(true);
+            const pts = subject.groups.map(g => new THREE.Vector3().setFromMatrixPosition(g.matrixWorld));
+            const mean = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length);
+            let best = null, bestSpread = Infinity;
+            for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+                const d = new THREE.Vector3(x, y, z);
+                if (d.lengthSq() === 0) continue;
+                d.normalize();
+                if (d.y < 0.3) continue; // look from above, never from below the floor
+                // Spread along the view direction: small means the shape faces the camera.
+                const spread = pts.reduce((a, p) => a + Math.pow(p.clone().sub(mean).dot(d), 2), 0)
+                    + 0.5 * Math.abs(d.y - 0.6); // slight preference for a 35 degree elevation
+                if (spread < bestSpread - 1e-6) { bestSpread = spread; best = d; }
+            }
+            const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
+            controls.target.copy(center);
+            camera.position.copy(center).add(best.multiplyScalar(dist));
+            camera.lookAt(center);
+            controls.update();
+        }
+
+        // Keep the scene centred in the area right of the UI panel on wide screens.
+        function updateViewOffset() {
+            const panel = document.getElementById('ui').getBoundingClientRect();
+            const w = window.innerWidth, h = window.innerHeight;
+            if (w > 2 * panel.right) camera.setViewOffset(w, h, -panel.right / 2, 0, w, h);
+            else camera.clearViewOffset();
+            camera.updateProjectionMatrix();
+        }
+
+        function sameAngles(a, b) {
+            return a.length === b.length && a.every((v, i) => v === b[i]);
+        }
+
+        function escapeHtml(s) {
+            return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function updateNetInfo() {
+            document.getElementById('btn-net-run').innerText = net.running ? 'Pause' : 'Run';
+            const el = document.getElementById('net-info');
+            const lines = [];
+            if (!net.policy) { el.innerText = 'Loading network...'; return; }
+            if (!net.target) { el.innerHTML = 'Choose a target shape.'; return; }
+            lines.push(`Target: <b>${escapeHtml(net.targetLabel)}</b>`);
+            const c = net.controller;
+            const live = c && !net.stale;
+            const angles = live ? c.angles : snake.angles;
+            const dist = shapeDistance(angles, net.target);
+            if (live) {
+                lines.push(`Step ${c.steps} of at most ${MAX_STEPS} · ${moveCount} moves` +
+                    (c.blockedCount ? ` · <span class="blocked">${c.blockedCount} blocked</span>` : ''));
+            }
+            lines.push(isShape(angles, net.target) ? '<span class="ok">Target reached</span>'
+                : `Distance to target: ${dist} quarter turns`);
+            if (net.finished && !c.done) lines.push('<span class="bad">Target not reached</span>');
+            if (live && net.last) {
+                const d = net.last, r = net.lastResult;
+                let what = `Last: ${moveLabel(d.joint, d.direction)}, ${(100 * d.probs[d.action]).toFixed(0)}%`;
+                if (r && r.blocked) what += ' · <span class="blocked">blocked</span>';
+                else if (r && r.revisit) what += ' · <span class="blocked">back to an earlier shape</span>';
+                lines.push(what);
+                // The network's top choices for that step
+                const ranked = Array.from(d.probs.keys()).filter(a => d.probs[a] > 0)
+                    .sort((a, b) => d.probs[b] - d.probs[a]).slice(0, 5);
+                const rows = ranked.map(a => {
+                    const { joint, direction } = actionMove(a);
+                    const p = d.probs[a];
+                    const mark = a === d.action ? ' class="chosen"' : '';
+                    return `<tr${mark}><td>${moveLabel(joint, direction)}</td>` +
+                        `<td class="bar"><span style="width:${(100 * p).toFixed(0)}%"></span></td>` +
+                        `<td>${(100 * p).toFixed(1)}%</td></tr>`;
+                });
+                lines.push(`<table class="probs">${rows.join('')}</table>`);
+            }
+            el.innerHTML = lines.join('<br>');
+        }
+
+        // The user changed the shape by hand: the network starts again from there.
+        function shapeChangedByUser() {
+            stopNetwork();
+            net.stale = true;
+            net.finished = false;
+            net.last = null;
+            net.lastResult = null;
+            updateNetInfo();
+        }
+
+        async function loadTargets() {
+            const select = document.getElementById('target-select');
+            try {
+                const res = await fetch('models/targets.json');
+                if (!res.ok) throw new Error(res.statusText);
+                for (const item of await res.json()) {
+                    const opt = document.createElement('option');
+                    opt.value = item.notation;
+                    opt.textContent = item.name;
+                    select.appendChild(opt);
+                }
+            } catch (e) {
+                select.firstChild.textContent = '(examples not found)';
+            }
+        }
+
+        // After a finished run: nothing to do if the target is reached; after
+        // hitting the step limit, start a new attempt from the current shape
+        // (e.g. with "Sample moves" switched on).
+        function continueAfterFinish() {
+            if (!net.finished) return true;
+            if (isShape(snake.angles, net.target)) {
+                updateStatus('Target already reached. Choose another target or press Straight.');
+                return false;
+            }
+            shapeChangedByUser();
+            return true;
+        }
+
+        function initNetwork() {
+            const netSelect = document.getElementById('net-select');
+            for (const n of NETWORKS) {
+                const opt = document.createElement('option');
+                opt.value = n.name;
+                opt.textContent = n.label;
+                netSelect.appendChild(opt);
+            }
+            netSelect.addEventListener('change', () => { stopNetwork(); selectNetwork(netSelect.value); });
+
+            const targetSelect = document.getElementById('target-select');
+            targetSelect.addEventListener('change', () => {
+                if (!targetSelect.value) return;
+                setTarget(parseNotation(targetSelect.value), targetSelect.options[targetSelect.selectedIndex].textContent);
+            });
+            document.getElementById('btn-target-set').addEventListener('click', setTargetFromInput);
+            document.getElementById('target-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setTargetFromInput();
+                }
+            });
+            document.getElementById('btn-target-current').addEventListener('click', () => {
+                if (isAnimating) return;
+                const label = toNotation(snake.angles) || 'straight stick';
+                if (setTarget(snake.angles, label)) {
+                    targetSelect.value = '';
+                    updateStatus('Current shape is the target. Now set a start shape (e.g. Straight) and press Run.');
+                }
+            });
+            document.getElementById('btn-target-random').addEventListener('click', () => {
+                if (isAnimating) return;
+                const a = randomTarget();
+                targetSelect.value = '';
+                setTarget(a, `random: ${toNotation(a) || 'straight stick'}`);
+            });
+            document.getElementById('btn-net-run').addEventListener('click', () => {
+                if (!net.target) { updateStatus('Choose a target first.', true); return; }
+                if (net.running) { stopNetwork(); return; }
+                if (!continueAfterFinish()) return;
+                net.running = true;
+                updateStatus('Network running...');
+                updateNetInfo();
+                runLoop();
+            });
+            document.getElementById('btn-net-step').addEventListener('click', () => {
+                if (!net.target) { updateStatus('Choose a target first.', true); return; }
+                if (net.running || !continueAfterFinish()) return;
+                networkStep();
+            });
+            document.getElementById('btn-net-straight').addEventListener('click', () => {
+                if (isAnimating) return;
+                snake.angles = K.straight(SEGMENT_COUNT);
+                snake.setPose(snake.angles);
+                showNotation();
+                moveCount = 0;
+                document.getElementById('move-count').innerText = moveCount;
+                shapeChangedByUser();
+                if (net.target) { ghost.show(net.target, snake.angles); frameView(); }
+                updateStatus('Straight stick. Press Run or Step.');
+            });
+            document.getElementById('show-target').addEventListener('change', (e) => {
+                ghost.root.visible = e.target.checked && !!net.target;
+                if (net.target) frameView();
+            });
+
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('speed')) document.getElementById('net-speed').value = params.get('speed');
+            if (params.get('sample') === '1') document.getElementById('net-sample').checked = true;
+            const name = NETWORKS.some(n => n.name === params.get('net')) ? params.get('net') : NETWORKS[0].name;
+            netSelect.value = name;
+            selectNetwork(name);
+            loadTargets().then(() => {
+                const t = params.get('target');
+                if (t === null) return;
+                const match = Array.from(targetSelect.options).find(o => o.value && o.textContent.toLowerCase() === t.toLowerCase());
+                try {
+                    if (match) { targetSelect.value = match.value; setTarget(parseNotation(match.value), match.textContent); }
+                    else setTarget(parseNotation(t), t || 'straight stick');
+                } catch (e) {
+                    updateStatus(`target: ${e.message}`, true);
+                }
+            });
+        }
+
+        // --- Logic Engine ---
+
+        async function tryManualTwist(joint, direction) {
+            if (isTwistFree(snake.angles, joint, direction)) {
+                updateStatus(`Twisting Segment ${joint + 2}...`);
+                await animateMove(joint, direction);
+                moveCount++;
+                document.getElementById('move-count').innerText = moveCount;
+                shapeChangedByUser();
+            } else {
+                updateStatus("Blocked! Collision detected.", true);
+                flashError(snake.segments[joint + 1]);
+            }
+        }
+
+        // Show the current shape in the notation field.
+        function showNotation() {
+            document.getElementById('notation-input').value = toNotation(snake.angles);
+        }
+
+        // Jump to the shape typed into the notation field, if it is valid.
+        function setShapeFromInput() {
+            if (isAnimating) return;
+            let angles;
+            try {
+                angles = parseNotation(document.getElementById('notation-input').value);
+            } catch (e) {
+                updateStatus(e.message, true);
+                return;
+            }
+            const collisions = K.findCollisions(angles);
+            if (collisions.length > 0) {
+                const [i, j] = collisions[0];
+                updateStatus(`Invalid shape: segments ${i + 1} and ${j + 1} overlap.`, true);
+                return;
+            }
+            snake.angles = angles;
+            snake.setPose(angles);
+            moveCount = 0;
+            document.getElementById('move-count').innerText = moveCount;
+            showNotation();
+            shapeChangedByUser();
+            updateStatus("Shape set.");
+        }
+
+        function flashError(mesh) {
+            const original = mesh.userData.originalMat;
+            mesh.material = snake.matError;
+            setTimeout(() => {
+                if (mesh === intersectedSegment) {
+                    mesh.material = snake.matHover;
+                } else {
+                    mesh.material = original;
+                }
+            }, 300);
+        }
+
+        function updateStatus(text, isError = false) {
+            const el = document.getElementById('status');
+            el.innerText = text;
+            el.className = isError ? 'status error' : 'status';
+        }
+
+        // A blocked twist: turn a little way and back, the shape does not change.
+        function animateWiggle(joint, direction, speed = ANIMATION_SPEED) {
+            return new Promise(resolve => {
+                isAnimating = true;
+                const start = snake.angles;
+                let progress = 0;
+                function loop() {
+                    progress = Math.min(1, progress + speed);
+                    const frame = start.slice();
+                    frame[joint] += direction * 0.12 * Math.sin(progress * Math.PI);
+                    snake.setPose(frame);
+                    if (progress < 1) {
+                        requestAnimationFrame(loop);
+                    } else {
+                        snake.setPose(start);
+                        isAnimating = false;
+                        resolve();
+                    }
+                }
+                loop();
+            });
+        }
+
+        function animateMove(joint, direction, speed = ANIMATION_SPEED) {
+            return new Promise(resolve => {
+                isAnimating = true;
+                const start = snake.angles;
+                
+                let progress = 0;
+                
+                function loop() {
+                    progress += speed;
+                    if (progress >= 1) progress = 1;
+                    
+                    const ease = 1 - Math.pow(1 - progress, 3);
+                    const frame = start.slice();
+                    frame[joint] += direction * ease;
+                    snake.setPose(frame);
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(loop);
+                    } else {
+                        snake.angles = K.twist(start, joint, direction);
+                        snake.setPose(snake.angles);
+                        showNotation();
+                        isAnimating = false;
+                        resolve();
+                    }
+                }
+                loop();
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            // Raycasting logic for hover - use collision boxes for hit detection
+            raycaster.setFromCamera(pointer, camera);
+            const intersects = raycaster.intersectObjects(collisionObjects);
+            
+            // Reset previous
+            if (intersectedSegment) {
+                if (intersectedSegment.material !== snake.matError) {
+                    intersectedSegment.material = intersectedSegment.userData.originalMat;
+                }
+                intersectedSegment = null;
+            }
+
+            if (intersects.length > 0) {
+                const collisionBox = intersects[0].object;
+                const mesh = collisionBox.userData.segmentMesh;
+                const index = snake.segments.indexOf(mesh);
+                
+                if (index > 0 && !isAnimating) { // Highlight only if movable
+                    intersectedSegment = mesh;
+                    if (intersectedSegment.material !== snake.matError) {
+                        intersectedSegment.material = snake.matHover;
+                    }
+                    document.body.style.cursor = 'pointer';
+                } else {
+                    document.body.style.cursor = 'default';
+                }
+            } else {
+                document.body.style.cursor = 'default';
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        init();
+
+    </script>
+</body>
+</html>
