@@ -135,3 +135,38 @@ def test_revisit_flags_and_penalty():
     env2.step(a)
     _, r2, _, _, _ = env2.step(back)
     assert np.isclose(r - r2, -0.05)
+
+
+def test_history_observation():
+    env = RubikSnakeEnv(executor="none", target_depth=6, history=3, history_tokens=4)
+    obs, _ = env.reset(seed=1)
+    assert not obs["history"].any() and (obs["hist_moves"][:, 0] == -1).all()
+    a = int(np.flatnonzero(env.action_masks())[0])
+    env.step(a)
+    obs, *_ = env.step(a ^ 1)
+    j, d = a // 2, 1 - 2 * (a % 2)
+    # most recent first: turned back (age 0), then the first move (age 1); nothing blocked
+    assert obs["history"][j, 0] == -d and obs["history"][j, 1] == d and np.abs(obs["history"]).sum() == 2
+    assert obs["hist_moves"][:2].tolist() == [[j, -d, 0], [j, d, 0]] and obs["hist_moves"][2, 0] == -1
+
+
+def test_blocked_memory_keeps_flags_per_shape():
+    from rubiksnake.shapes import named
+    ball = named("ball")
+    for keep in (False, True):
+        env = RubikSnakeEnv(executor="kinematic", blocked_memory=keep, targets=[straight()])
+        obs, _ = env.reset(seed=0, options={"start": ball})
+        # try every move of the Ball until one is blocked, then one that completes and back
+        mask = env.action_masks().copy()
+        blocked = done = None
+        for a in np.flatnonzero(mask):
+            _, _, _, _, info = env.step(int(a))
+            if info["blocked"]:
+                blocked = int(a)
+            else:
+                done = int(a)
+                break
+        assert blocked is not None and done is not None
+        obs, *_ = env.step(done ^ 1)
+        assert np.array_equal(env.angles, ball)
+        assert bool(obs["blocked"][blocked]) == keep

@@ -24,7 +24,7 @@ from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.vec_env import SubprocVecEnv
 
 from rubiksnake.env import RubikSnakeEnv
-from rubiksnake.policy import ChainPolicy
+from rubiksnake.policy import ChainPolicy, transfer_weights
 
 
 def max_steps_for(depth: int, kind: str = "near") -> int:
@@ -101,6 +101,14 @@ def main():
     ap.add_argument("--named-start", type=int, default=2)
     ap.add_argument("--revisit", action="store_true",
                     help="observe which moves lead back to a visited shape, small penalty for revisits")
+    ap.add_argument("--revisit-penalty", action="store_true",
+                    help="charge the revisit penalty without observing the revisit flags")
+    ap.add_argument("--history", type=int, default=0,
+                    help="observe the last K move attempts, scattered onto the joints")
+    ap.add_argument("--history-tokens", type=int, default=0,
+                    help="observe the last K move attempts as a sequence for an attention layer")
+    ap.add_argument("--blocked-memory", action="store_true",
+                    help="keep the blocked flags of every shape for the whole episode")
     ap.add_argument("--mix", default="near=0.3,flat=0.25,compact=0.3,named=0.15",
                     help="weights of the target kinds for --target-kind mix")
     ap.add_argument("--torch-threads", type=int, default=1,
@@ -113,7 +121,10 @@ def main():
     env_kwargs = {"executor": args.executor, "target_depth": (1, args.start_depth),
                   "target_kind": args.target_kind,
                   "max_steps": max_steps_for(args.start_depth, args.target_kind)}
-    env_kwargs["revisit"] = args.revisit
+    env_kwargs.update(revisit=args.revisit, revisit_penalty=args.revisit or args.revisit_penalty,
+                      history=args.history, history_tokens=args.history_tokens,
+                      blocked_memory=args.blocked_memory)
+    new_layout = args.revisit or args.history or args.history_tokens
     if args.target_kind == "mix":
         from rubiksnake.shapes import named
         mix = {k: float(v) for k, v in (kv.split("=") for kv in args.mix.split(","))}
@@ -128,22 +139,14 @@ def main():
                           curriculum_depth=args.named_start)
     env = make_vec_env(RubikSnakeEnv, n_envs=args.envs, seed=args.seed, vec_env_cls=SubprocVecEnv,
                        env_kwargs=env_kwargs)
-    if args.init and args.revisit:
-        # The new observation adds input channels: start a fresh model and copy the
-        # old weights in, with zero weights for the new channels, so it starts out
-        # behaving exactly like the old network.
+    if args.init and new_layout:
+        # The observation may add or drop input channels: start a fresh model and copy
+        # the old weights in by channel name, with zero weights for new channels and
+        # new layers that add nothing at first, so it starts out behaving like the old
+        # network (minus any dropped inputs).
         model = MaskablePPO(ChainPolicy, env, n_steps=512, batch_size=256, n_epochs=4,
                             learning_rate=args.lr, gamma=0.99, ent_coef=0.01, seed=args.seed, verbose=0)
-        old = MaskablePPO.load(args.init, device="cpu").policy.state_dict()
-        new = model.policy.state_dict()
-        for k, v in old.items():
-            if new[k].shape == v.shape:
-                new[k] = v
-            else:  # input convolution: (out, in, 1), new channels appended at the end
-                w = torch.zeros_like(new[k])
-                w[:, : v.shape[1]] = v
-                new[k] = w
-        model.policy.load_state_dict(new)
+        transfer_weights(MaskablePPO.load(args.init, device="cpu").policy, model.policy)
     elif args.init:
         model = MaskablePPO.load(args.init, env=env, learning_rate=args.lr, seed=args.seed)
     else:
@@ -163,6 +166,8 @@ def main():
     model.save(out / "model_final")
     json.dump({"steps": args.steps, "seconds": round(time.time() - t), "final_depth": cb.depth,
                "executor": args.executor, "target_kind": args.target_kind, "init": args.init, "revisit": args.revisit,
+               "revisit_penalty": args.revisit or args.revisit_penalty, "history": args.history,
+               "history_tokens": args.history_tokens, "blocked_memory": args.blocked_memory,
                "mix": args.mix if args.target_kind == "mix" else None}, open(out / "summary.json", "w"), indent=2)
 
 

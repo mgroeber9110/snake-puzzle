@@ -7,6 +7,7 @@ or -1 (a odd) quarter turn, the (joint, direction) pairs of twist().
 
 from __future__ import annotations
 
+import collections
 from typing import Callable, Sequence
 
 import gymnasium as gym
@@ -59,7 +60,8 @@ class RubikSnakeEnv(gym.Env):
                  target_kind: str = "near", near_share: float = 0.25,
                  named_targets: dict | None = None, start_bank: dict | None = None,
                  named_share: float = 0.5, revisit: bool = False,
-                 target_mix: dict | None = None):
+                 target_mix: dict | None = None, history: int = 0, history_tokens: int = 0,
+                 revisit_penalty: bool | None = None, blocked_memory: bool = False):
         if task != "reach_shape":
             raise NotImplementedError("only task='reach_shape' is implemented so far")
         self.num_wedges = num_wedges
@@ -79,6 +81,15 @@ class RubikSnakeEnv(gym.Env):
         # target_kind="mix": draw the kind of each generated target from these weights
         self.target_mix = target_mix or {"near": 0.35, "flat": 0.3, "compact": 0.35}
         self.revisit = revisit
+        # The revisit penalty is part of the reward, the revisit flags part of the
+        # observation; they can be switched separately so that observation variants
+        # are compared under the same reward.
+        self.revisit_penalty = revisit if revisit_penalty is None else revisit_penalty
+        self.history = history
+        # Remember blocked moves per shape for the whole episode, not only until the
+        # shape changes: coming back to a shape then shows its blocked moves at once.
+        self.blocked_memory = blocked_memory
+        self.history_tokens = history_tokens
         # Stage 3: named shapes mixed into the generated targets. `start_bank`
         # maps a name to paths (lists of states) leading from the shape towards
         # the stick; with `curriculum_depth=N` an episode for that shape starts
@@ -108,6 +119,16 @@ class RubikSnakeEnv(gym.Env):
             # Moves that would lead back to a shape already visited in this
             # episode. Lets the network learn to avoid going round in circles.
             obs["revisit"] = spaces.MultiBinary(2 * n)
+        if history:
+            # The last `history` move attempts scattered onto the joints: for joint j,
+            # channel k is +1/-1 if the move k steps ago turned j by +1/-1, channel
+            # history + k the same for an attempt that was blocked. Lets the network
+            # see that it keeps turning the same joints back and forth.
+            obs["history"] = spaces.Box(-1, 1, (n, 2 * history), np.float32)
+        if history_tokens:
+            # The same history as a sequence for an attention layer: one row per
+            # attempt, most recent first, [joint, direction, blocked]; joint -1 = empty.
+            obs["hist_moves"] = spaces.Box(-1, n, (history_tokens, 3), np.float32)
         if delta:
             # (target - angles) mod 4: redundant, but saves the network from
             # learning 23 comparisons of one-hot codes.
@@ -154,6 +175,17 @@ class RubikSnakeEnv(gym.Env):
              "action_mask": self._mask.astype(np.int8), "blocked": self._blocked.astype(np.int8)}
         if self.revisit:
             o["revisit"] = self._revisit_flags().astype(np.int8)
+        if self.history:
+            h = np.zeros((self.num_joints, 2 * self.history), np.float32)
+            for k, (j, d, blocked) in enumerate(list(self._moves)[::-1][: self.history]):
+                h[j, k + self.history * blocked] = d
+            o["history"] = h
+        if self.history_tokens:
+            t = np.zeros((self.history_tokens, 3), np.float32)
+            t[:, 0] = -1
+            for k, (j, d, blocked) in enumerate(list(self._moves)[::-1][: self.history_tokens]):
+                t[k] = (j, d, blocked)
+            o["hist_moves"] = t
         if self.delta:
             o["delta"] = (self.target - self.angles) % 4
         if self.geometry:
@@ -240,7 +272,11 @@ class RubikSnakeEnv(gym.Env):
         self.steps = 0
         self._mask = valid_move_mask(self.angles)
         self._blocked = np.zeros(2 * self.num_joints, dtype=bool)
+        self._blocked_at = {}
         self._visited = {self.angles.tobytes()}
+        if self.blocked_memory:
+            self._blocked_at[self.angles.tobytes()] = self._blocked
+        self._moves = collections.deque(maxlen=max(self.history, self.history_tokens, 1))
         return self._obs(), {"distance": self.distance()}
 
     def step(self, action):
@@ -258,16 +294,20 @@ class RubikSnakeEnv(gym.Env):
             if result is None or result.done:
                 self.angles = twist(self.angles, joint, direction)
                 self._mask = valid_move_mask(self.angles)
-                self._blocked[:] = False
                 key = self.angles.tobytes()
+                if self.blocked_memory:
+                    self._blocked = self._blocked_at.setdefault(key, np.zeros(2 * self.num_joints, dtype=bool))
+                else:
+                    self._blocked[:] = False
                 info["revisit"] = key in self._visited
-                if info["revisit"] and self.revisit:
+                if info["revisit"] and self.revisit_penalty:
                     reward += REVISIT_PENALTY
                 self._visited.add(key)
             else:
                 self._blocked[action] = True
                 info["blocked"] = True
                 reward += BLOCKED_PENALTY
+            self._moves.append((joint, direction, int(info["blocked"])))
             if result is not None:
                 info["sim_time"] = result.sim_time
         success = self.is_success()
@@ -277,3 +317,11 @@ class RubikSnakeEnv(gym.Env):
         info.update(distance=self.distance(), success=success, named=self.episode_name)
         truncated = not success and self.steps >= self.max_steps
         return self._obs(), float(reward), success, truncated, info
+
+
+def obs_kwargs(observation_space) -> dict:
+    """RubikSnakeEnv arguments that give the observation a trained model expects."""
+    spaces = observation_space.spaces
+    return {"revisit": "revisit" in spaces,
+            "history": spaces["history"].shape[1] // 2 if "history" in spaces else 0,
+            "history_tokens": spaces["hist_moves"].shape[0] if "hist_moves" in spaces else 0}

@@ -21,19 +21,23 @@ import numpy as np
 SAMPLES = 8
 
 
-def run_shape(shape, model_path):
+def run_shape(shape, model_path, samples=SAMPLES):
     import torch
     from sb3_contrib import MaskablePPO
 
-    from rubiksnake.env import RubikSnakeEnv
+    from rubiksnake.env import RubikSnakeEnv, obs_kwargs
     torch.set_num_threads(1)
     torch.manual_seed(0)
     model = MaskablePPO.load(model_path)
+    summary = Path(model_path).parent / "summary.json"
+    extra = {}
+    if summary.exists() and json.loads(summary.read_text()).get("blocked_memory"):
+        extra["blocked_memory"] = True
     env = RubikSnakeEnv(executor="mujoco", max_steps=200,
-                         revisit="revisit" in model.observation_space.spaces)
+                         **obs_kwargs(model.observation_space), **extra)
     target = np.array(shape["angles"])
     out = []
-    for k in range(1 + SAMPLES):
+    for k in range(1 + samples):
         obs, _ = env.reset(seed=k, options={"target": target})
         d0, closest, blocked, moves = env.distance(), env.distance(), 0, []
         while True:
@@ -53,18 +57,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("models", nargs="+")
     ap.add_argument("--shapes", default="runs/unseen/shapes.json")
+    ap.add_argument("--samples", type=int, default=SAMPLES)
+    ap.add_argument("--out", help="output directory (default: the directory of --shapes)")
     args = ap.parse_args()
     shapes = json.loads(Path(args.shapes).read_text())
-    out_dir = Path(args.shapes).parent
+    out_dir = Path(args.out or Path(args.shapes).parent)
+    out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "trajectories").mkdir(exist_ok=True)
     kinds = list(dict.fromkeys(s["kind"] for s in shapes))
     report = {}
-    lines = ["| Shapes | Network | Count | Reached (most likely action) | Reached (best of 8 samples) | "
+    lines = [f"| Shapes | Network | Count | Reached (most likely action) | Reached (best of {args.samples} samples) | "
              "Moves / distance | Closest when not reached | Blocked per attempt |", "|---|---|---|---|---|---|---|---|"]
     for m_idx, model_path in enumerate(args.models):
         name = Path(model_path).parent.name
         with Pool(4) as pool:
-            res = pool.map(partial(run_shape, model_path=model_path), shapes, chunksize=1)
+            res = pool.map(partial(run_shape, model_path=model_path, samples=args.samples), shapes, chunksize=1)
         report[name] = []
         for shape, r in zip(shapes, res):
             report[name].append({"kind": shape["kind"], "notation": shape["notation"],

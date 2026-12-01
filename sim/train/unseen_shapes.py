@@ -62,10 +62,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-kind", type=int, default=20)
     ap.add_argument("--out", default="runs/unseen/shapes.json")
+    ap.add_argument("--kinds", default="compact3d,far60,far100,flat18,flat24")
+    ap.add_argument("--seed-offset", type=int, default=0,
+                    help="another offset gives another test set of the same kinds")
     args = ap.parse_args()
-    kinds = ["compact3d", "far60", "far100", "flat18", "flat24"]
+    kinds = args.kinds.split(",")
     # three times as many compact candidates, the most compact ones are kept
-    jobs = [(k, 1000 * i + s) for i, k in enumerate(kinds)
+    jobs = [(k, args.seed_offset + 1000 * i + s) for i, k in enumerate(kinds)
             for s in range(args.per_kind * (3 if k == "compact3d" else 1))]
     with Pool(4) as pool:
         results = pool.map(make, jobs, chunksize=1)

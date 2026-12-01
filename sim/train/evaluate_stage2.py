@@ -45,10 +45,10 @@ def _load(path):
 
 def eval_generated(arg):
     path, kind, depth, n = arg
-    from rubiksnake.env import RubikSnakeEnv
+    from rubiksnake.env import RubikSnakeEnv, obs_kwargs
     model = _load(path)
     env = RubikSnakeEnv(target_kind=kind, target_depth=depth, max_steps=8 * depth + 20,
-                         revisit="revisit" in model.observation_space.spaces)
+                         **obs_kwargs(model.observation_space))
     det = [episode(env, model, True, 1000 * depth + s) for s in range(n)]
     smp = [episode(env, model, False, 1000 * depth + s) for s in range(n)]
     ok = [r for r in det if r["success"]]
@@ -62,12 +62,12 @@ def eval_generated(arg):
 
 def eval_named(arg):
     path, name, executor = arg
-    from rubiksnake.env import RubikSnakeEnv
+    from rubiksnake.env import RubikSnakeEnv, obs_kwargs
     from rubiksnake.notation import to_notation
     from rubiksnake.shapes import named
     model = _load(path)
     env = RubikSnakeEnv(executor=executor, max_steps=200,
-                         revisit="revisit" in model.observation_space.spaces)
+                         **obs_kwargs(model.observation_space))
     out = {"shape": name, "executor": executor}
     for label, det in (("deterministic", True), ("sampled", False)):
         r = episode(env, model, det, 0, named(name))
