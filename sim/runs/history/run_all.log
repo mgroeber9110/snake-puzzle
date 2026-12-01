@@ -1,0 +1,12 @@
+++ dirname runs/history/run_all.sh
++ cd runs/history/../..
++ COMMON='--steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4'
++ python train/ppo_masked.py --steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4 --out runs/history/revisit --revisit
++ python train/ppo_masked.py --steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4 --out runs/history/hist8 --history 8 --revisit-penalty
++ python train/ppo_masked.py --steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4 --out runs/history/attn16 --history-tokens 16 --revisit-penalty
++ python train/ppo_masked.py --steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4 --out runs/history/blockmem --revisit --blocked-memory
++ M='runs/stage4/model_final.zip runs/history/revisit/model_final.zip runs/history/hist8/model_final.zip runs/history/attn16/model_final.zip runs/history/blockmem/model_final.zip'
++ python train/evaluate_unseen.py runs/stage4/model_final.zip runs/history/revisit/model_final.zip runs/history/hist8/model_final.zip runs/history/attn16/model_final.zip runs/history/blockmem/model_final.zip --shapes runs/history/compact40/shapes.json --samples 4
++ python train/evaluate_unseen.py runs/stage4/model_final.zip runs/history/revisit/model_final.zip runs/history/hist8/model_final.zip runs/history/attn16/model_final.zip runs/history/blockmem/model_final.zip --shapes runs/unseen/shapes.json --samples 4 --out runs/history/unseen
++ echo done
+done

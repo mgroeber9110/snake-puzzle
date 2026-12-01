@@ -1,0 +1,14 @@
+{"timesteps": 11572, "minutes": 3.0, "depth": 1, "success_rate": 0.986}
+{"timesteps": 22832, "minutes": 5.9, "depth": 1, "success_rate": 0.992}
+{"timesteps": 33732, "minutes": 8.6, "depth": 1, "success_rate": 0.994}
+{"timesteps": 44632, "minutes": 11.6, "depth": 1, "success_rate": 0.994}
+{"timesteps": 54984, "minutes": 14.4, "depth": 1, "success_rate": 0.99}
+{"timesteps": 64848, "minutes": 17.1, "depth": 1, "success_rate": 0.998}
+{"timesteps": 74972, "minutes": 20.0, "depth": 1, "success_rate": 0.996}
+{"timesteps": 86368, "minutes": 23.1, "depth": 1, "success_rate": 0.988}
+{"timesteps": 96728, "minutes": 26.0, "depth": 1, "success_rate": 0.994}
+{"timesteps": 106800, "minutes": 29.0, "depth": 1, "success_rate": 0.996}
+{"timesteps": 117148, "minutes": 32.0, "depth": 1, "success_rate": 0.996}
+{"timesteps": 127968, "minutes": 34.9, "depth": 1, "success_rate": 0.996}
+{"timesteps": 137984, "minutes": 37.9, "depth": 1, "success_rate": 0.998}
+{"timesteps": 148768, "minutes": 40.9, "depth": 1, "success_rate": 0.996}

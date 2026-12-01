@@ -1,0 +1,14 @@
+{
+  "steps": 150000,
+  "seconds": 2041,
+  "final_depth": 1,
+  "executor": "mujoco",
+  "target_kind": "mix",
+  "init": "runs/stage4/model_final.zip",
+  "revisit": false,
+  "revisit_penalty": true,
+  "history": 8,
+  "history_tokens": 0,
+  "blocked_memory": false,
+  "mix": "near=0.2,flat=0.15,compact=0.5,named=0.15"
+}
