@@ -107,6 +107,8 @@ def main():
                     help="observe the last K move attempts, scattered onto the joints")
     ap.add_argument("--history-tokens", type=int, default=0,
                     help="observe the last K move attempts as a sequence for an attention layer")
+    ap.add_argument("--attn-tied", action="store_true",
+                    help="attention with one position embedding shared by joint queries and history tokens")
     ap.add_argument("--blocked-memory", action="store_true",
                     help="keep the blocked flags of every shape for the whole episode")
     ap.add_argument("--mix", default="near=0.3,flat=0.25,compact=0.3,named=0.15",
@@ -124,6 +126,7 @@ def main():
     env_kwargs.update(revisit=args.revisit, revisit_penalty=args.revisit or args.revisit_penalty,
                       history=args.history, history_tokens=args.history_tokens,
                       blocked_memory=args.blocked_memory)
+    policy_kwargs = {"features_extractor_kwargs": {"channels": 64, "tied_positions": True}} if args.attn_tied else {}
     new_layout = args.revisit or args.history or args.history_tokens
     if args.target_kind == "mix":
         from rubiksnake.shapes import named
@@ -144,13 +147,13 @@ def main():
         # the old weights in by channel name, with zero weights for new channels and
         # new layers that add nothing at first, so it starts out behaving like the old
         # network (minus any dropped inputs).
-        model = MaskablePPO(ChainPolicy, env, n_steps=512, batch_size=256, n_epochs=4,
+        model = MaskablePPO(ChainPolicy, env, n_steps=512, batch_size=256, n_epochs=4, policy_kwargs=policy_kwargs,
                             learning_rate=args.lr, gamma=0.99, ent_coef=0.01, seed=args.seed, verbose=0)
         transfer_weights(MaskablePPO.load(args.init, device="cpu").policy, model.policy)
     elif args.init:
         model = MaskablePPO.load(args.init, env=env, learning_rate=args.lr, seed=args.seed)
     else:
-        model = MaskablePPO(ChainPolicy, env, n_steps=512, batch_size=256, n_epochs=4,
+        model = MaskablePPO(ChainPolicy, env, n_steps=512, batch_size=256, n_epochs=4, policy_kwargs=policy_kwargs,
                             learning_rate=args.lr, gamma=0.99, ent_coef=0.01, seed=args.seed, verbose=0)
     if args.target_kind == "mix":  # no curriculum: log the success rate over all episodes
         cb = Curriculum(out / "curriculum.csv", start_depth=args.start_depth, max_depth=args.start_depth,
@@ -168,6 +171,7 @@ def main():
                "executor": args.executor, "target_kind": args.target_kind, "init": args.init, "revisit": args.revisit,
                "revisit_penalty": args.revisit or args.revisit_penalty, "history": args.history,
                "history_tokens": args.history_tokens, "blocked_memory": args.blocked_memory,
+               "attn_tied": args.attn_tied,
                "mix": args.mix if args.target_kind == "mix" else None}, open(out / "summary.json", "w"), indent=2)
 
 

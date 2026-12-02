@@ -1,0 +1,10 @@
+++ dirname runs/history/run_tied.sh
++ cd runs/history/../..
++ COMMON='--steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4'
++ python train/ppo_masked.py --steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4 --out runs/history/attn16tied --history-tokens 16 --attn-tied --revisit-penalty
++ python train/ppo_masked.py --steps 150000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/stage4/model_final.zip --lr 2e-4 --out runs/history/attn16tied_blockmem --history-tokens 16 --attn-tied --revisit --blocked-memory
++ M='runs/history/attn16tied/model_final.zip runs/history/attn16tied_blockmem/model_final.zip'
++ python train/evaluate_unseen.py runs/history/attn16tied/model_final.zip runs/history/attn16tied_blockmem/model_final.zip --shapes runs/history/compact40/shapes.json --samples 4 --out runs/history/compact40_tied
++ python train/evaluate_unseen.py runs/history/attn16tied/model_final.zip runs/history/attn16tied_blockmem/model_final.zip --shapes runs/unseen/shapes.json --samples 4 --out runs/history/unseen_tied
++ echo done
+done

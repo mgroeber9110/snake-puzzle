@@ -35,3 +35,17 @@ Training success rate at the end: revisit 0.99, hist8 0.98, attn16 0.95, blockme
 stage4 evaluated with `blocked_memory` but not retrained: unchanged (31/40, 16/20), the network has to learn to use it.
 
 Full tables: `compact40/eval.md`, `unseen/eval.md`.
+
+## Follow-up (2026-12-02): attention with a shared position embedding
+
+`--attn-tied`: joint queries and history tokens use the same position embedding and the key projection starts equal
+to the query projection, so each joint attends to its own past moves from the first step (checked at init).
+`run_tied.sh` reproduces it; tables in `compact40_tied/eval.md`, `unseen_tied/eval.md`.
+
+| Run | compact40 | unseen compact3d | unseen far60+far100 | unseen flat18+flat24 | total | moves/distance compact |
+|---|---|---|---|---|---|---|
+| attn16tied (replaces revisit) | 20/40 (37) | 7/20 (20) | 34/40 | 36/39 | 97/139 | 1.17 / 1.33 |
+| attn16tied + revisit + blocked memory | 35/40 (40) | 17/20 (20) | 39/40 | 39/39 | 130/139 | 1.81 / 1.59 |
+
+Tied positions do not rescue attention as a replacement for `revisit` (97 vs 105 untied). On top of revisit and
+blocked memory it changes nothing beyond noise (130 vs 131) and makes the detours longer.

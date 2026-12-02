@@ -36,15 +36,25 @@ class HistoryAttention(nn.Module):
     chain. The output is added to the joint features through a zero-initialised
     projection, so a network warm-started from one without this layer behaves
     exactly like the old one at first.
+
+    With `tied=True` a joint's query and the tokens about that joint use the same
+    position embedding, and the query and key projections start out equal, so a
+    joint attends to its own past moves from the start instead of having to learn
+    which token belongs to which joint.
     """
 
-    def __init__(self, channels: int, num_joints: int, tokens: int, heads: int = 4):
+    def __init__(self, channels: int, num_joints: int, tokens: int, heads: int = 4, tied: bool = False):
         super().__init__()
+        self.tied = tied
         self.joint_emb = nn.Embedding(num_joints + 1, channels)   # index 0 = empty slot
         self.age_emb = nn.Embedding(tokens, channels)
         self.move = nn.Linear(2, channels)                         # direction, blocked
-        self.query_pos = nn.Parameter(torch.zeros(num_joints, channels))
-        nn.init.normal_(self.query_pos, std=0.1)
+        if tied:
+            nn.init.normal_(self.joint_emb.weight, std=1.0)
+            nn.init.normal_(self.age_emb.weight, std=0.1)
+        else:
+            self.query_pos = nn.Parameter(torch.zeros(num_joints, channels))
+            nn.init.normal_(self.query_pos, std=0.1)
         self.attn = nn.MultiheadAttention(channels, heads, batch_first=True)
         self.out = nn.Linear(channels, channels)
         nn.init.zeros_(self.out.weight)
@@ -57,14 +67,15 @@ class HistoryAttention(nn.Module):
         # a query must have at least one key: keep the empty slot of the oldest age
         empty = empty.clone()
         empty[:, -1] = False
-        q = x.transpose(1, 2) + self.query_pos[None]
+        pos = self.joint_emb.weight[1:] if self.tied else self.query_pos
+        q = x.transpose(1, 2) + pos[None]
         a, _ = self.attn(q, k, k, key_padding_mask=empty, need_weights=False)
         return x + self.out(a).transpose(1, 2)
 
 
 class ChainExtractor(BaseFeaturesExtractor):
     def __init__(self, observation_space: gym.spaces.Dict, channels: int = 64,
-                 dilations=(1, 2, 4, 8, 1, 2, 4, 8)):
+                 dilations=(1, 2, 4, 8, 1, 2, 4, 8), tied_positions: bool = False):
         self.num_joints = len(observation_space["angles"].nvec)
         super().__init__(observation_space, features_dim=self.num_joints * channels)
         spaces = observation_space.spaces
@@ -79,7 +90,8 @@ class ChainExtractor(BaseFeaturesExtractor):
             self.layout.append(("history", self.hist_ch))
         in_ch = sum(w for _, w in self.layout)
         self.inp = nn.Conv1d(in_ch, channels, 1)
-        self.attention = (HistoryAttention(channels, self.num_joints, spaces["hist_moves"].shape[0])
+        self.attention = (HistoryAttention(channels, self.num_joints, spaces["hist_moves"].shape[0],
+                                           tied=tied_positions)
                           if "hist_moves" in spaces else None)
         self.blocks = nn.Sequential(*[_Block(channels, d) for d in dilations])
         self.channels = channels
@@ -158,4 +170,9 @@ class ChainPolicy(MaskableMultiInputActorCriticPolicy):
             if getattr(ext, "attention", None) is not None:
                 nn.init.zeros_(ext.attention.out.weight)
                 nn.init.zeros_(ext.attention.out.bias)
+                if ext.attention.tied:  # key projection = query projection at the start
+                    w = ext.attention.attn.in_proj_weight
+                    c = w.shape[1]
+                    with torch.no_grad():
+                        w[c:2 * c] = w[:c]
         self.optimizer = self.optimizer_class(self.parameters(), lr=lr_schedule(1), **self.optimizer_kwargs)
