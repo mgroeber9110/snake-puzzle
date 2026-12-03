@@ -61,7 +61,8 @@ class RubikSnakeEnv(gym.Env):
                  named_targets: dict | None = None, start_bank: dict | None = None,
                  named_share: float = 0.5, revisit: bool = False,
                  target_mix: dict | None = None, history: int = 0, history_tokens: int = 0,
-                 revisit_penalty: bool | None = None, blocked_memory: bool = False):
+                 revisit_penalty: bool | None = None, blocked_memory: bool = False,
+                 dead_ends: Sequence | None = None, dead_end_share: float = 0.0):
         if task != "reach_shape":
             raise NotImplementedError("only task='reach_shape' is implemented so far")
         self.num_wedges = num_wedges
@@ -90,6 +91,11 @@ class RubikSnakeEnv(gym.Env):
         # shape changes: coming back to a shape then shows its blocked moves at once.
         self.blocked_memory = blocked_memory
         self.history_tokens = history_tokens
+        # Targeted curriculum: (target, start) pairs where a trained network got stuck
+        # (train/make_deadend_bank.py); this share of episodes starts at such a pair.
+        self.dead_ends = [(np.asarray(e["target"], dtype=np.int64), np.asarray(e["start"], dtype=np.int64))
+                          for e in (dead_ends or [])]
+        self.dead_end_share = dead_end_share
         # Stage 3: named shapes mixed into the generated targets. `start_bank`
         # maps a name to paths (lists of states) leading from the shape towards
         # the stick; with `curriculum_depth=N` an episode for that shape starts
@@ -236,6 +242,12 @@ class RubikSnakeEnv(gym.Env):
         self.episode_name = None
         if self.named_targets and "target" not in options and self.np_random.random() < self.named_share:
             return self._reset_named()
+        if self.dead_ends and "target" not in options and self.np_random.random() < self.dead_end_share:
+            target, start = self.dead_ends[int(self.np_random.integers(len(self.dead_ends)))]
+            self.target, self.angles = target.copy(), start.copy()
+            self.episode_name = "dead_end"
+            self.max_steps = 80
+            return self._begin()
         for _ in range(100):
             self.target = np.asarray(options.get("target", self._draw_target()), dtype=np.int64)
             if "start" in options:
