@@ -144,15 +144,19 @@ export async function loadPolicy(source) {
     return new ChainPolicy(await res.json());
 }
 
-/** Probabilities of the allowed actions (softmax over the masked logits). */
-export function maskedProbabilities(logits, mask) {
+/**
+ * Probabilities of the allowed actions (softmax over the masked logits,
+ * divided by the temperature: 1 is the network's own distribution, below 1
+ * sharpens it towards the most likely move, above 1 flattens it).
+ */
+export function maskedProbabilities(logits, mask, temperature = 1) {
     let max = -Infinity;
     for (let a = 0; a < logits.length; a++) if (mask[a] && logits[a] > max) max = logits[a];
     const p = new Float64Array(logits.length);
     let sum = 0;
     for (let a = 0; a < logits.length; a++) {
         if (!mask[a]) continue;
-        p[a] = Math.exp(logits[a] - max);
+        p[a] = Math.exp((logits[a] - max) / temperature);
         sum += p[a];
     }
     if (sum > 0) for (let a = 0; a < p.length; a++) p[a] /= sum;
@@ -248,28 +252,35 @@ export class NetworkController {
 
     /**
      * What the network would do now, without doing it.
-     * @returns {{action, joint, direction, probs: Float64Array, logits}}
+     * temperature 0 takes the most likely move (greedy); above 0 the move is
+     * drawn from softmax(logits / temperature).
+     * probs are the network's own probabilities (temperature 1); sampleProbs
+     * the distribution the move was drawn from (null when greedy).
+     * @returns {{action, joint, direction, probs: Float64Array, sampleProbs, temperature, logits}}
      */
-    decide({ deterministic = true, random = Math.random } = {}) {
+    decide({ temperature = 0, random = Math.random } = {}) {
         const logits = this.policy.logits(this.observation());
         const probs = maskedProbabilities(logits, this.mask);
+        const greedy = !(temperature > 0);
+        const sampleProbs = greedy ? null
+            : temperature === 1 ? probs : maskedProbabilities(logits, this.mask, temperature);
         let action = -1;
-        if (deterministic) {
+        if (greedy) {
             let best = -Infinity;
             for (let a = 0; a < logits.length; a++) {
                 if (this.mask[a] && logits[a] > best) { best = logits[a]; action = a; }
             }
         } else {
             let u = random(), acc = 0;
-            for (let a = 0; a < probs.length; a++) {
+            for (let a = 0; a < sampleProbs.length; a++) {
                 if (!this.mask[a]) continue;
-                acc += probs[a];
+                acc += sampleProbs[a];
                 action = a;
                 if (u < acc) break;
             }
         }
         if (action < 0) return null; // no move possible
-        return { action, ...actionMove(action), probs, logits };
+        return { action, ...actionMove(action), probs, sampleProbs, temperature: greedy ? 0 : temperature, logits };
     }
 
     /**

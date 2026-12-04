@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ChainPolicy, NetworkController, actionMask } from '../src/policy.js';
+import { ChainPolicy, NetworkController, actionMask, maskedProbabilities } from '../src/policy.js';
 import { straight } from '../src/kinematics.js';
 import { parseNotation } from '../src/notation.js';
 
@@ -59,4 +59,24 @@ test('blocked flags are kept per shape only for networks trained with blocked me
         assert.deepEqual(c.angles, ball);
         assert.equal(c.blocked[blocked], keep ? 1 : 0);
     }
+});
+
+test('temperature: 0 is greedy, 1 the network itself, lower values sharpen', () => {
+    const logits = [2, 1, 0, 5], mask = [1, 1, 1, 0];
+    const p1 = maskedProbabilities(logits, mask), p03 = maskedProbabilities(logits, mask, 0.3);
+    assert.equal(p1[3], 0);
+    assert.ok(p03[0] > p1[0] && p03[2] < p1[2]);
+    assert.ok(Math.abs(p03.reduce((a, b) => a + b) - 1) < 1e-12);
+
+    // a controller with a fixed policy: decide() only needs logits and the mask
+    const c = new NetworkController({ logits: () => logits });
+    c.reset(straight(), straight());
+    c.mask = Uint8Array.from(mask);
+    assert.equal(c.decide({ temperature: 0, random: () => 0.99 }).action, 0);
+    assert.equal(c.decide().action, 0);
+    // u = 0.99 falls into the last allowed action at temperature 1 ...
+    assert.equal(c.decide({ temperature: 1, random: () => 0.99 }).action, 2);
+    // ... but at 0.3 action 0 alone takes more than 96%
+    assert.ok(p03[0] > 0.96);
+    assert.equal(c.decide({ temperature: 0.3, random: () => 0.95 }).action, 0);
 });
