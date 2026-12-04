@@ -1,0 +1,19 @@
+{
+ "steps": 600000,
+ "seconds": 7634,
+ "final_depth": 1,
+ "executor": "mujoco",
+ "target_kind": "mix",
+ "init": "runs/history/blockmem/model_final.zip",
+ "revisit": true,
+ "revisit_penalty": true,
+ "history": 0,
+ "history_tokens": 0,
+ "blocked_memory": true,
+ "attn_tied": false,
+ "dead_ends": "runs/deadends/bank.json",
+ "dead_end_share": 0.0,
+ "ent_end": 0.002,
+ "mix": "near=0.2,flat=0.15,compact=0.5,named=0.15",
+ "note": "killed by container restart at ~350k steps; model_latest"
+}

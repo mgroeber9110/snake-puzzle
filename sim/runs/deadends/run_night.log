@@ -1,0 +1,62 @@
+++ dirname runs/deadends/run_night.sh
++ cd runs/deadends/../..
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ sleep 30
++ pgrep -f make_deadend_bank.py
++ COMMON='--steps 600000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/history/blockmem/model_final.zip --lr 2e-4 --revisit --blocked-memory --dead-ends runs/deadends/bank.json --greedy-eval 25000 --ent-end 0.002'
++ python train/ppo_masked.py --steps 600000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/history/blockmem/model_final.zip --lr 2e-4 --revisit --blocked-memory --dead-ends runs/deadends/bank.json --greedy-eval 25000 --ent-end 0.002 --dead-end-share 0.3 --out runs/deadends/deadend
++ python train/ppo_masked.py --steps 600000 --envs 4 --target-kind mix --mix near=0.2,flat=0.15,compact=0.5,named=0.15 --init runs/history/blockmem/model_final.zip --lr 2e-4 --revisit --blocked-memory --dead-ends runs/deadends/bank.json --greedy-eval 25000 --ent-end 0.002 --dead-end-share 0.0 --out runs/deadends/control

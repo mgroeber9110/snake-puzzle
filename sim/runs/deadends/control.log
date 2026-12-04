@@ -1,0 +1,52 @@
+{"timesteps": 4, "minutes": 0.3, "ent_coef": 0.01, "greedy_compact": 0.933, "greedy_dead_end": 0.3}
+{"timesteps": 11648, "minutes": 3.3, "depth": 1, "success_rate": 0.99}
+{"timesteps": 22400, "minutes": 6.1, "depth": 1, "success_rate": 0.994}
+{"timesteps": 25000, "minutes": 6.8, "ent_coef": 0.0097, "greedy_compact": 0.833, "greedy_dead_end": 0.4}
+{"timesteps": 31756, "minutes": 8.9, "depth": 1, "success_rate": 0.996}
+{"timesteps": 41396, "minutes": 11.7, "depth": 1, "success_rate": 0.994}
+{"timesteps": 50000, "minutes": 14.0, "ent_coef": 0.0093, "greedy_compact": 0.733, "greedy_dead_end": 0.275}
+{"timesteps": 50712, "minutes": 14.4, "depth": 1, "success_rate": 0.998}
+{"timesteps": 59348, "minutes": 16.9, "depth": 1, "success_rate": 0.996}
+{"timesteps": 69416, "minutes": 19.6, "depth": 1, "success_rate": 0.996}
+{"timesteps": 75000, "minutes": 21.1, "ent_coef": 0.009, "greedy_compact": 0.9, "greedy_dead_end": 0.475}
+{"timesteps": 78956, "minutes": 22.5, "depth": 1, "success_rate": 0.998}
+{"timesteps": 89548, "minutes": 25.2, "depth": 1, "success_rate": 0.994}
+{"timesteps": 99492, "minutes": 28.0, "depth": 1, "success_rate": 0.996}
+{"timesteps": 100000, "minutes": 28.1, "ent_coef": 0.0087, "greedy_compact": 0.933, "greedy_dead_end": 0.575}
+{"timesteps": 109376, "minutes": 31.0, "depth": 1, "success_rate": 1.0}
+{"timesteps": 119288, "minutes": 34.0, "depth": 1, "success_rate": 0.994}
+{"timesteps": 125000, "minutes": 35.7, "ent_coef": 0.0083, "greedy_compact": 0.933, "greedy_dead_end": 0.575}
+{"timesteps": 128788, "minutes": 36.9, "depth": 1, "success_rate": 0.996}
+{"timesteps": 137936, "minutes": 39.5, "depth": 1, "success_rate": 1.0}
+{"timesteps": 147100, "minutes": 41.9, "depth": 1, "success_rate": 0.996}
+{"timesteps": 150000, "minutes": 42.8, "ent_coef": 0.008, "greedy_compact": 0.833, "greedy_dead_end": 0.525}
+{"timesteps": 156440, "minutes": 45.1, "depth": 1, "success_rate": 0.998}
+{"timesteps": 166400, "minutes": 48.0, "depth": 1, "success_rate": 0.998}
+{"timesteps": 175000, "minutes": 50.5, "ent_coef": 0.0077, "greedy_compact": 0.833, "greedy_dead_end": 0.4}
+{"timesteps": 175192, "minutes": 50.8, "depth": 1, "success_rate": 1.0}
+{"timesteps": 184960, "minutes": 53.8, "depth": 1, "success_rate": 1.0}
+{"timesteps": 194984, "minutes": 56.6, "depth": 1, "success_rate": 0.996}
+{"timesteps": 200000, "minutes": 58.2, "ent_coef": 0.0073, "greedy_compact": 0.9, "greedy_dead_end": 0.375}
+{"timesteps": 204576, "minutes": 59.8, "depth": 1, "success_rate": 1.0}
+{"timesteps": 214136, "minutes": 62.6, "depth": 1, "success_rate": 0.998}
+{"timesteps": 223008, "minutes": 65.3, "depth": 1, "success_rate": 0.998}
+{"timesteps": 225000, "minutes": 65.7, "ent_coef": 0.007, "greedy_compact": 0.933, "greedy_dead_end": 0.45}
+{"timesteps": 232324, "minutes": 68.3, "depth": 1, "success_rate": 0.998}
+{"timesteps": 242876, "minutes": 71.3, "depth": 1, "success_rate": 1.0}
+{"timesteps": 250000, "minutes": 73.3, "ent_coef": 0.0067, "greedy_compact": 0.967, "greedy_dead_end": 0.55}
+{"timesteps": 252268, "minutes": 74.2, "depth": 1, "success_rate": 0.998}
+{"timesteps": 261156, "minutes": 77.0, "depth": 1, "success_rate": 1.0}
+{"timesteps": 270188, "minutes": 79.9, "depth": 1, "success_rate": 1.0}
+{"timesteps": 275000, "minutes": 81.2, "ent_coef": 0.0063, "greedy_compact": 0.9, "greedy_dead_end": 0.5}
+{"timesteps": 279636, "minutes": 82.8, "depth": 1, "success_rate": 1.0}
+{"timesteps": 289744, "minutes": 85.7, "depth": 1, "success_rate": 0.998}
+{"timesteps": 300000, "minutes": 88.5, "ent_coef": 0.006, "greedy_compact": 0.967, "greedy_dead_end": 0.625}
+{"timesteps": 300152, "minutes": 88.8, "depth": 1, "success_rate": 0.998}
+{"timesteps": 309536, "minutes": 91.3, "depth": 1, "success_rate": 1.0}
+{"timesteps": 318220, "minutes": 93.8, "depth": 1, "success_rate": 1.0}
+{"timesteps": 325000, "minutes": 95.5, "ent_coef": 0.0057, "greedy_compact": 0.967, "greedy_dead_end": 0.625}
+{"timesteps": 327496, "minutes": 96.3, "depth": 1, "success_rate": 0.998}
+{"timesteps": 336980, "minutes": 99.0, "depth": 1, "success_rate": 0.996}
+{"timesteps": 347048, "minutes": 101.6, "depth": 1, "success_rate": 0.994}
+{"timesteps": 350000, "minutes": 102.3, "ent_coef": 0.0053, "greedy_compact": 0.9, "greedy_dead_end": 0.65}
+{"timesteps": 356680, "minutes": 104.4, "depth": 1, "success_rate": 1.0}
