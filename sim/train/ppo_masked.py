@@ -80,6 +80,61 @@ class Curriculum(BaseCallback):
         return True
 
 
+class GreedyEval(BaseCallback):
+    """Every `every` steps: success of the most likely action (what the tests measure,
+    unlike the sampled training episodes) on fixed generated compact targets from the
+    stick and on held-out dead ends; also anneals the entropy bonus linearly."""
+
+    def __init__(self, log_path: Path, env_kwargs: dict, dead_ends: list, every: int, total: int,
+                 ent_start: float, ent_end: float, n_compact: int = 30):
+        super().__init__()
+        import numpy as np
+        from rubiksnake.shapes import compact_walk
+        self.log_path, self.every, self.total = log_path, every, total
+        self.ent_start, self.ent_end = ent_start, ent_end
+        kw = {k: v for k, v in env_kwargs.items() if k in ("executor", "revisit", "blocked_memory")}
+        self.env = RubikSnakeEnv(max_steps=200, **kw)
+        rng = np.random.default_rng(800_000)
+        self.cases = [("compact", compact_walk(rng, self.env.executor, steps=60), np.zeros(23, dtype=np.int64), 200)
+                      for _ in range(n_compact)]
+        self.cases += [("dead_end", np.array(e["target"]), np.array(e["start"]), 80) for e in dead_ends]
+        self.next, self.rows, self.t0 = 0, [], time.time()
+
+    def _on_step(self) -> bool:
+        frac = min(1.0, self.num_timesteps / self.total)
+        self.model.ent_coef = self.ent_start + frac * (self.ent_end - self.ent_start)
+        if self.num_timesteps >= self.next:
+            self.next += self.every
+            self.evaluate()
+        return True
+
+    def _on_training_end(self):
+        self.evaluate()
+
+    def evaluate(self):
+        import numpy as np
+        res = {}
+        for kind, target, start, max_steps in self.cases:
+            self.env.max_steps_default = max_steps
+            obs, _ = self.env.reset(options={"target": target, "start": start})
+            self.env.max_steps = max_steps
+            while True:
+                a, _ = self.model.predict(obs, action_masks=self.env.action_masks(), deterministic=True)
+                obs, _, term, trunc, _ = self.env.step(int(a))
+                if term or trunc:
+                    break
+            res.setdefault(kind, []).append(bool(term))
+        row = {"timesteps": self.num_timesteps, "minutes": round((time.time() - self.t0) / 60, 1),
+               "ent_coef": round(self.model.ent_coef, 4)}
+        row.update({f"greedy_{k}": round(float(np.mean(v)), 3) for k, v in res.items()})
+        self.rows.append(row)
+        print(json.dumps(row), flush=True)
+        with open(self.log_path, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(row))
+            w.writeheader()
+            w.writerows(self.rows)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=2_000_000)
@@ -101,6 +156,13 @@ def main():
     ap.add_argument("--named-start", type=int, default=2)
     ap.add_argument("--revisit", action="store_true",
                     help="observe which moves lead back to a visited shape, small penalty for revisits")
+    ap.add_argument("--dead-ends", help="bank from make_deadend_bank.py: start some episodes at dead ends")
+    ap.add_argument("--dead-end-share", type=float, default=0.3)
+    ap.add_argument("--dead-end-holdout", type=int, default=40, help="dead ends kept out of training for --greedy-eval")
+    ap.add_argument("--greedy-eval", type=int, default=0, help="every N steps, log greedy success (greedy.csv)")
+    ap.add_argument("--ent-end", type=float, help="anneal the entropy bonus from 0.01 to this value")
+    ap.add_argument("--blocked-memory", action="store_true",
+                    help="keep the blocked flags of every shape for the whole episode")
     ap.add_argument("--mix", default="near=0.3,flat=0.25,compact=0.3,named=0.15",
                     help="weights of the target kinds for --target-kind mix")
     ap.add_argument("--torch-threads", type=int, default=1,
@@ -113,7 +175,14 @@ def main():
     env_kwargs = {"executor": args.executor, "target_depth": (1, args.start_depth),
                   "target_kind": args.target_kind,
                   "max_steps": max_steps_for(args.start_depth, args.target_kind)}
-    env_kwargs["revisit"] = args.revisit
+    env_kwargs.update(revisit=args.revisit, blocked_memory=args.blocked_memory)
+    holdout = []
+    if args.dead_ends:
+        import random
+        bank = json.load(open(args.dead_ends))
+        random.Random(0).shuffle(bank)
+        holdout, bank = bank[: args.dead_end_holdout], bank[args.dead_end_holdout:]
+        env_kwargs.update(dead_ends=bank, dead_end_share=args.dead_end_share)
     if args.target_kind == "mix":
         from rubiksnake.shapes import named
         mix = {k: float(v) for k, v in (kv.split("=") for kv in args.mix.split(","))}
@@ -158,11 +227,18 @@ def main():
     else:
         cb = Curriculum(out / "curriculum.csv", start_depth=args.start_depth, max_depth=args.max_depth,
                         kind=args.target_kind)
+    callbacks = [cb]
+    if args.greedy_eval or args.ent_end is not None:
+        callbacks.append(GreedyEval(out / "greedy.csv", env_kwargs, holdout, args.greedy_eval or 10**12, args.steps,
+                                    0.01, 0.01 if args.ent_end is None else args.ent_end))
     t = time.time()
-    model.learn(total_timesteps=args.steps, callback=cb)
+    model.learn(total_timesteps=args.steps, callback=callbacks)
     model.save(out / "model_final")
     json.dump({"steps": args.steps, "seconds": round(time.time() - t), "final_depth": cb.depth,
                "executor": args.executor, "target_kind": args.target_kind, "init": args.init, "revisit": args.revisit,
+               "blocked_memory": args.blocked_memory,
+               "dead_ends": args.dead_ends, "dead_end_share": args.dead_end_share if args.dead_ends else None,
+               "ent_end": args.ent_end,
                "mix": args.mix if args.target_kind == "mix" else None}, open(out / "summary.json", "w"), indent=2)
 
 

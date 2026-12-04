@@ -30,6 +30,12 @@ def tensor_entry(t):
     return {"shape": list(a.shape), "data": base64.b64encode(a.tobytes()).decode("ascii")}
 
 
+def blocked_memory(path) -> bool:
+    """True if the run (summary.json next to the model) used RubikSnakeEnv blocked_memory."""
+    summary = Path(path).parent / "summary.json"
+    return summary.exists() and bool(json.loads(summary.read_text()).get("blocked_memory"))
+
+
 def export(model, name, source):
     policy = model.policy
     ext = policy.pi_features_extractor
@@ -51,6 +57,7 @@ def export(model, name, source):
         # flags (turn +1, turn -1) for each of `flags`.
         "onehot": ext.keys,
         "flags": ["action_mask"] + ext.flag_keys,
+        "blocked_memory": blocked_memory(source),
         "inp_w": tensor_entry(ext.inp.weight[:, :, 0]), "inp_b": tensor_entry(ext.inp.bias),
         "blocks": blocks,
         "head1_w": tensor_entry(head[0].weight), "head1_b": tensor_entry(head[0].bias),
@@ -72,9 +79,9 @@ def obs_json(obs):
     return {k: [int(x) for x in v] for k, v in obs.items()}
 
 
-def vectors_for(model, name, shapes, rng):
+def vectors_for(model, name, shapes, rng, blocked_memory=False):
     from rubiksnake.env import RubikSnakeEnv
-    env = RubikSnakeEnv(executor="kinematic", max_steps=200,
+    env = RubikSnakeEnv(executor="kinematic", max_steps=200, blocked_memory=blocked_memory,
                         revisit="revisit" in model.observation_space.spaces)
     samples, trajectories = [], []
     for shape in shapes:
@@ -119,7 +126,7 @@ def main():
         (out / f"{name}.json").write_text(json.dumps(export(model, name, path)))
         print("wrote", out / f"{name}.json")
         if args.vectors:
-            vectors.append(vectors_for(model, name, list(picked.values()), rng))
+            vectors.append(vectors_for(model, name, list(picked.values()), rng, blocked_memory(path)))
     if args.vectors:
         p = ROOT / "test" / "policy-vectors.json"
         p.write_text(json.dumps(vectors))

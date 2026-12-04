@@ -1,0 +1,14 @@
+{
+  "steps": 600000,
+  "seconds": 7634,
+  "final_depth": 1,
+  "executor": "mujoco",
+  "target_kind": "mix",
+  "init": "runs/deadend/blockmem/model_final.zip",
+  "revisit": true,
+  "blocked_memory": true,
+  "dead_ends": "runs/deadend/bank.json",
+  "dead_end_share": 0.3,
+  "ent_end": 0.002,
+  "mix": "near=0.2,flat=0.15,compact=0.5,named=0.15"
+}
