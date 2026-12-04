@@ -167,11 +167,15 @@
                 <button id="btn-net-straight" class="stop" title="Start again from the straight stick">Straight</button>
             </div>
             <div class="row">
-                <span class="small" style="margin:0">Speed</span>
+                <span class="small" style="margin:0; width:6.5em">Speed</span>
                 <input type="range" id="net-speed" min="1" max="10" value="4" aria-label="Animation speed">
             </div>
+            <div class="row" title="0: always take the most likely move. Above 0: draw each move from the network's probabilities, sharpened below 1 and flattened above 1">
+                <span class="small" style="margin:0; width:6.5em">Temperature</span>
+                <input type="range" id="net-temperature" min="0" max="2" step="0.05" value="0" aria-label="Sampling temperature">
+                <span class="small" id="net-temperature-value" style="margin:0; min-width:5.5em">0 (greedy)</span>
+            </div>
             <div class="row">
-                <label style="margin:0" title="Draw each move from the network's probabilities instead of taking the most likely one"><input type="checkbox" id="net-sample"> Sample moves</label>
                 <label style="margin:0"><input type="checkbox" id="show-target" checked> Show target</label>
             </div>
             <div id="net-info">Loading network...</div>
@@ -182,7 +186,7 @@
             <p>• <strong>Right Click</strong> segment to twist -90°</p>
             <p>• Manual moves obey physics; the network continues from the shape you leave it in</p>
             <p>• The network starts from the shape shown when you press Run or Step. Own target: type it in Wolter notation and press <strong>Set target</strong> (or Enter), or build it by hand, press <strong>Current shape</strong>, then <strong>Straight</strong></p>
-            <p>• URL: <code>?net=deadend&amp;target=Ball&amp;speed=6&amp;sample=1</code></p>
+            <p>• URL: <code>?net=deadend&amp;target=Ball&amp;speed=6&amp;temperature=0.3</code></p>
         </div>
     </div>
     <div id="canvas-container"></div>
@@ -658,12 +662,20 @@
             return 0.03 * Math.pow(1.45, Number(document.getElementById('net-speed').value) - 1);
         }
 
+        function temperature() {
+            return Number(document.getElementById('net-temperature').value);
+        }
+
+        function showTemperature() {
+            const t = temperature();
+            document.getElementById('net-temperature-value').innerText = t > 0 ? t.toFixed(2) : '0 (greedy)';
+        }
+
         async function networkStep() {
             if (isAnimating || net.finished || !ensureController()) return false;
             const c = net.controller;
             if (c.done || c.steps >= MAX_STEPS) { finish(); return false; }
-            const deterministic = !document.getElementById('net-sample').checked;
-            const d = c.decide({ deterministic });
+            const d = c.decide({ temperature: temperature() });
             if (!d) { updateStatus('No move possible.', true); finish(); return false; }
             net.last = d;
             if (!net.running) updateStatus(`Step ${c.steps + 1}: ${moveLabel(d.joint, d.direction)}`);
@@ -788,6 +800,10 @@
             if (live && net.last) {
                 const d = net.last, r = net.lastResult;
                 let what = `Last: ${moveLabel(d.joint, d.direction)}, ${(100 * d.probs[d.action]).toFixed(0)}%`;
+                const atT = d.sampleProbs && (100 * d.sampleProbs[d.action]).toFixed(0);
+                if (atT && atT !== (100 * d.probs[d.action]).toFixed(0)) {
+                    what += ` (${atT}% at T ${d.temperature.toFixed(2)})`;
+                }
                 if (r && r.blocked) what += ' · <span class="blocked">blocked</span>';
                 else if (r && r.revisit) what += ' · <span class="blocked">back to an earlier shape</span>';
                 lines.push(what);
@@ -835,7 +851,7 @@
 
         // After a finished run: nothing to do if the target is reached; after
         // hitting the step limit, start a new attempt from the current shape
-        // (e.g. with "Sample moves" switched on).
+        // (e.g. with a temperature above 0).
         function continueAfterFinish() {
             if (!net.finished) return true;
             if (isShape(snake.angles, net.target)) {
@@ -914,7 +930,10 @@
 
             const params = new URLSearchParams(window.location.search);
             if (params.get('speed')) document.getElementById('net-speed').value = params.get('speed');
-            if (params.get('sample') === '1') document.getElementById('net-sample').checked = true;
+            if (params.get('temperature') !== null) document.getElementById('net-temperature').value = params.get('temperature');
+            else if (params.get('sample') === '1') document.getElementById('net-temperature').value = 1;  // old URLs
+            showTemperature();
+            document.getElementById('net-temperature').addEventListener('input', showTemperature);
             const name = NETWORKS.some(n => n.name === params.get('net')) ? params.get('net') : NETWORKS[0].name;
             netSelect.value = name;
             selectNetwork(name);
