@@ -59,7 +59,8 @@ class RubikSnakeEnv(gym.Env):
                  target_kind: str = "near", near_share: float = 0.25,
                  named_targets: dict | None = None, start_bank: dict | None = None,
                  named_share: float = 0.5, revisit: bool = False,
-                 target_mix: dict | None = None):
+                 target_mix: dict | None = None, blocked_memory: bool = False,
+                 dead_ends: Sequence | None = None, dead_end_share: float = 0.0):
         if task != "reach_shape":
             raise NotImplementedError("only task='reach_shape' is implemented so far")
         self.num_wedges = num_wedges
@@ -79,6 +80,14 @@ class RubikSnakeEnv(gym.Env):
         # target_kind="mix": draw the kind of each generated target from these weights
         self.target_mix = target_mix or {"near": 0.35, "flat": 0.3, "compact": 0.35}
         self.revisit = revisit
+        # Remember blocked moves per shape for the whole episode, not only until the
+        # shape changes: coming back to a shape then shows its blocked moves at once.
+        self.blocked_memory = blocked_memory
+        # Targeted curriculum: (target, start) pairs where a trained network got stuck
+        # (train/make_deadend_bank.py); this share of episodes starts at such a pair.
+        self.dead_ends = [(np.asarray(e["target"], dtype=np.int64), np.asarray(e["start"], dtype=np.int64))
+                          for e in (dead_ends or [])]
+        self.dead_end_share = dead_end_share
         # Stage 3: named shapes mixed into the generated targets. `start_bank`
         # maps a name to paths (lists of states) leading from the shape towards
         # the stick; with `curriculum_depth=N` an episode for that shape starts
@@ -204,6 +213,12 @@ class RubikSnakeEnv(gym.Env):
         self.episode_name = None
         if self.named_targets and "target" not in options and self.np_random.random() < self.named_share:
             return self._reset_named()
+        if self.dead_ends and "target" not in options and self.np_random.random() < self.dead_end_share:
+            target, start = self.dead_ends[int(self.np_random.integers(len(self.dead_ends)))]
+            self.target, self.angles = target.copy(), start.copy()
+            self.episode_name = "dead_end"
+            self.max_steps = 80
+            return self._begin()
         for _ in range(100):
             self.target = np.asarray(options.get("target", self._draw_target()), dtype=np.int64)
             if "start" in options:
@@ -240,7 +255,10 @@ class RubikSnakeEnv(gym.Env):
         self.steps = 0
         self._mask = valid_move_mask(self.angles)
         self._blocked = np.zeros(2 * self.num_joints, dtype=bool)
+        self._blocked_at = {}
         self._visited = {self.angles.tobytes()}
+        if self.blocked_memory:
+            self._blocked_at[self.angles.tobytes()] = self._blocked
         return self._obs(), {"distance": self.distance()}
 
     def step(self, action):
@@ -258,8 +276,11 @@ class RubikSnakeEnv(gym.Env):
             if result is None or result.done:
                 self.angles = twist(self.angles, joint, direction)
                 self._mask = valid_move_mask(self.angles)
-                self._blocked[:] = False
                 key = self.angles.tobytes()
+                if self.blocked_memory:
+                    self._blocked = self._blocked_at.setdefault(key, np.zeros(2 * self.num_joints, dtype=bool))
+                else:
+                    self._blocked[:] = False
                 info["revisit"] = key in self._visited
                 if info["revisit"] and self.revisit:
                     reward += REVISIT_PENALTY

@@ -135,3 +135,25 @@ def test_revisit_flags_and_penalty():
     env2.step(a)
     _, r2, _, _, _ = env2.step(back)
     assert np.isclose(r - r2, -0.05)
+
+
+def test_blocked_memory_keeps_flags_per_shape():
+    from rubiksnake.shapes import named
+    ball = named("ball")
+    for keep in (False, True):
+        env = RubikSnakeEnv(executor="kinematic", blocked_memory=keep, targets=[straight()])
+        obs, _ = env.reset(seed=0, options={"start": ball})
+        # try every move of the Ball until one is blocked, then one that completes and back
+        mask = env.action_masks().copy()
+        blocked = done = None
+        for a in np.flatnonzero(mask):
+            _, _, _, _, info = env.step(int(a))
+            if info["blocked"]:
+                blocked = int(a)
+            else:
+                done = int(a)
+                break
+        assert blocked is not None and done is not None
+        obs, *_ = env.step(done ^ 1)
+        assert np.array_equal(env.angles, ball)
+        assert bool(obs["blocked"][blocked]) == keep

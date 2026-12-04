@@ -182,7 +182,7 @@
             <p>• <strong>Right Click</strong> segment to twist -90°</p>
             <p>• Manual moves obey physics; the network continues from the shape you leave it in</p>
             <p>• The network starts from the shape shown when you press Run or Step. Own target: type it in Wolter notation and press <strong>Set target</strong> (or Enter), or build it by hand, press <strong>Current shape</strong>, then <strong>Straight</strong></p>
-            <p>• URL: <code>?net=stage4&amp;target=Ball&amp;speed=6&amp;sample=1</code></p>
+            <p>• URL: <code>?net=deadend&amp;target=Ball&amp;speed=6&amp;sample=1</code></p>
         </div>
     </div>
     <div id="canvas-container"></div>
@@ -532,13 +532,15 @@
         // --- Trained network ---
         // The network (src/policy.js, weights from sim/train/export_web.py) is
         // run live: each step it sees the current shape, the target and which
-        // moves were blocked or lead back to a shape seen before, and picks one
+        // moves were blocked (in this shape, at any time in the run, for networks
+        // trained with blocked memory) or lead back to a shape seen before, and picks one
         // quarter turn. Blocked moves (the sweep check finds a collision on the
         // way) are shown as a short wiggle and do not change the shape, exactly
         // like in the training environment.
         const MAX_STEPS = 200;
         const NETWORKS = [
-            { name: 'stage4', label: 'Stage 4 (avoids loops, best on unseen shapes)' },
+            { name: 'deadend', label: 'Dead-end training (best on unseen shapes)' },
+            { name: 'stage4', label: 'Stage 4 (avoids loops)' },
             { name: 'stage3', label: 'Stage 3 (Ball, Snowflake, Cobra)' },
             { name: 'stage2', label: 'Stage 2 (flat shapes)' },
         ];

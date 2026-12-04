@@ -41,3 +41,22 @@ for (const v of vectors) {
         });
     }
 }
+
+test('blocked flags are kept per shape only for networks trained with blocked memory', () => {
+    const ball = [3, 3, 1, 1, 3, 1, 3, 3, 1, 3, 1, 1, 3, 3, 1, 1, 3, 1, 3, 3, 1, 3, 1];
+    for (const keep of [false, true]) {
+        // apply() needs no network, only whether it was trained with blocked memory
+        const c = new NetworkController({ blockedMemory: keep });
+        c.reset(ball, straight());
+        // try the Ball's moves until one is blocked, then one that completes, and back
+        let blocked = -1, done = -1;
+        for (let a = 0; a < c.mask.length && done < 0; a++) {
+            if (!c.mask[a]) continue;
+            if (c.apply(a).blocked) blocked = a; else done = a;
+        }
+        assert.ok(blocked >= 0 && done >= 0);
+        c.apply(done ^ 1);
+        assert.deepEqual(c.angles, ball);
+        assert.equal(c.blocked[blocked], keep ? 1 : 0);
+    }
+});

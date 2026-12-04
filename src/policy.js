@@ -31,6 +31,9 @@ export class ChainPolicy {
         this.channels = model.channels;
         this.onehot = model.onehot;   // e.g. ["angles", "target", "delta"]
         this.flags = model.flags;     // e.g. ["action_mask", "blocked", "revisit"]
+        // Trained with blocked flags kept per shape for the whole episode
+        // (RubikSnakeEnv blocked_memory) instead of cleared on every shape change.
+        this.blockedMemory = !!model.blocked_memory;
         this.inCh = 4 * this.onehot.length + 2 * this.flags.length;
         this.inpW = decode(model.inp_w);
         this.inpB = decode(model.inp_b);
@@ -195,7 +198,8 @@ export function isShape(angles, target) {
 /**
  * Runs a policy like RubikSnakeEnv: keeps the observation flags `blocked`
  * (moves tried in the current shape that got stuck on the way; cleared when the
- * shape changes) and `revisit` (moves leading back to a shape seen earlier).
+ * shape changes, or remembered per shape for networks trained with blocked
+ * memory) and `revisit` (moves leading back to a shape seen earlier).
  * A move is blocked if the exact sweep check (sweep.js) finds a collision,
  * like the kinematic executor of the training environment.
  */
@@ -213,6 +217,7 @@ export class NetworkController {
         this.mask = actionMask(this.angles);
         this.blocked = new Uint8Array(this.mask.length);
         this.visited = new Set([this.angles.join(',')]);
+        this.blockedAt = new Map([[this.angles.join(','), this.blocked]]);
     }
 
     get done() {
@@ -282,8 +287,13 @@ export class NetworkController {
         }
         this.angles = twist(this.angles, joint, direction);
         this.mask = actionMask(this.angles);
-        this.blocked = new Uint8Array(this.mask.length);
         const key = this.angles.join(',');
+        if (this.policy.blockedMemory) {
+            if (!this.blockedAt.has(key)) this.blockedAt.set(key, new Uint8Array(this.mask.length));
+            this.blocked = this.blockedAt.get(key);
+        } else {
+            this.blocked = new Uint8Array(this.mask.length);
+        }
         const revisit = this.visited.has(key);
         this.visited.add(key);
         return { joint, direction, blocked: false, revisit };

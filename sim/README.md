@@ -209,6 +209,13 @@ steps, 46 minutes, with 98-99 % success over all training episodes.
 - Caveat: compact shapes from the same generator were part of training, though not these 20. The long random walks
   and the larger flat shapes are outside the training range.
 
+## Stage 5: blocked memory and dead ends
+
+`runs/deadend` (see its README, `run.sh` reproduces it): blocked flags kept per shape for the whole episode
+(`--blocked-memory`) and 30% of the episodes started at states where the network looped
+(`train/make_deadend_bank.py`, `--dead-ends`). Most likely action on 139 unseen shapes: 135 reached (stage 4:
+126); the 4 failures end 1 move from the target.
+
 ## Using a network in the browser
 
     PYTHONPATH=. python train/export_web.py runs/stage4/model_final.zip:stage4 --vectors
@@ -216,4 +223,4 @@ steps, 46 minutes, with 98-99 % success over all training episodes.
 writes `../src/models/stage4.json` (actor only, float32 in base64, about 0.7 MB) for `src/snake5.html` and, with
 `--vectors`, `../test/policy-vectors.json` for `test/policy.test.js` (needs torch and sb3-contrib, not MuJoCo: the
 reference trajectories use the exact kinematic executor). The checked-in files were written with
-`runs/stage4/model_final.zip:stage4 runs/stage3/model_final.zip:stage3 runs/stage2/model_final.zip:stage2`.
+`runs/deadend/model_final.zip:deadend runs/stage4/model_final.zip:stage4 runs/stage3/model_final.zip:stage3 runs/stage2/model_final.zip:stage2`.

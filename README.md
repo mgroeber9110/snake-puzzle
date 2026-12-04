@@ -68,7 +68,7 @@ Run the tests with `npm test` (Node 22 or later, no dependencies).
 `src/snake5.html` runs the trained network itself in the browser instead of replaying recorded moves: pick a target
 shape and watch the network move the snake there, one quarter turn at a time.
 
-- Network: stage 4 (default), stage 3 or stage 2 (`src/models/<stage>.json`, written by `sim/train/export_web.py`).
+- Network: dead-end training (default, see `sim/runs/deadend/README.md`), stage 4, stage 3 or stage 2 (`src/models/<stage>.json`, written by `sim/train/export_web.py`).
   `src/policy.js` is a plain JavaScript port of the actor of `ChainPolicy` (no dependencies, about 3 M multiply-adds
   per step); `test/policy.test.js` checks it against logits from stable-baselines3 and checks that it makes the same
   moves as the Python environment with the exact executor, including a 200-step failure of stage 3.
