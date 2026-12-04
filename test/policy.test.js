@@ -76,7 +76,6 @@ test('temperature: 0 is greedy, 1 the network itself, lower values sharpen', () 
     assert.equal(c.decide().action, 0);
     // u = 0.99 falls into the last allowed action at temperature 1 ...
     assert.equal(c.decide({ temperature: 1, random: () => 0.99 }).action, 2);
-    assert.equal(c.decide({ deterministic: false, random: () => 0.99 }).action, 2);
     // ... but at 0.3 action 0 alone takes more than 96%
     assert.ok(p03[0] > 0.96);
     assert.equal(c.decide({ temperature: 0.3, random: () => 0.95 }).action, 0);

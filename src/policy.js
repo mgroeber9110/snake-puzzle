@@ -253,14 +253,12 @@ export class NetworkController {
     /**
      * What the network would do now, without doing it.
      * temperature 0 takes the most likely move (greedy); above 0 the move is
-     * drawn from softmax(logits / temperature). Without a temperature,
-     * deterministic picks 0 (default) or 1.
+     * drawn from softmax(logits / temperature).
      * probs are the network's own probabilities (temperature 1); sampleProbs
      * the distribution the move was drawn from (null when greedy).
      * @returns {{action, joint, direction, probs: Float64Array, sampleProbs, temperature, logits}}
      */
-    decide({ deterministic = true, temperature, random = Math.random } = {}) {
-        if (temperature === undefined) temperature = deterministic ? 0 : 1;
+    decide({ temperature = 0, random = Math.random } = {}) {
         const logits = this.policy.logits(this.observation());
         const probs = maskedProbabilities(logits, this.mask);
         const greedy = !(temperature > 0);
