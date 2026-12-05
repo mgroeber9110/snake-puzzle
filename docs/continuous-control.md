@@ -1,6 +1,8 @@
 # Draft: Continuous low-level control for the Rubik's Snake robot
 
-Status: draft for discussion · 2026-12-04
+Status: draft for discussion · updated 2026-12-05
+
+Decided so far: the robot lies free on the floor (Q1, 2026-12-05). Steps 1 and 2 are done (sections 3.3 and 4.1).
 
 The question behind this draft: should the network learn continuous motions (small fractional twists) instead of
 choosing discrete quarter turns and masking out impossible ones?
@@ -47,10 +49,11 @@ missing is everything that makes it a robot problem.
 1. **Real units.** Assumed robot: cell edge 4 cm, 50 g per wedge (housing + servo + electronics), so 1.2 kg in all.
    These values are a guess and stay configurable (`Physics`).
 2. **Gravity and ground.** A floor plane with friction (μ ≈ 0.5). Wedge 0 is no longer fixed: the snake gets a
-   free joint and lies on the floor (see question Q1 for the alternative of a mounted snake).
+   free joint and lies on the floor (decided, Q1).
 3. **Motors like real servos.** Position servo with a stall torque, a maximum speed and no extra holding spring:
    the joints that are not moving are held only by their own servo, so they can sag under load.
    Example values: stall torque 1.5 Nm, 60°/0.15 s at no load (typical for a 20 kg·cm hobby servo).
+   In the model: position servo with kp 30 N m/rad, kv 1 N m s/rad, armature 5·10⁻⁴ kg m², time step 1 ms.
 4. **Contacts** as today (sharp edges, the `shrink` inset), plus contacts with the floor.
 
 ### 3.2 Why gravity changes the problem
@@ -64,10 +67,22 @@ part of `n` wedges held out horizontally (wedge centres about half a cell apart)
 | 12 wedges (half the snake) | 0.8 Nm |
 | 23 wedges (all but one) | 2.7 Nm |
 
-So with a 1.5 Nm servo the robot can lift half of itself, but not all of it. Lifting the long half of the
-stick, which every twist in the puzzle model does freely, becomes impossible. Which moves still work then
-depends on how the snake lies on the floor, which the purely kinematic mask cannot know. Moves can also fail in
-a new way: the snake tips over or slides.
+So with a 1.5 Nm servo the robot could lift half of itself, but not all of it. That estimate assumes that
+one side of the joint stays put and the other is lifted. The measurement in 4.1 shows that a snake lying free
+does something else: it rolls. Half of all moves roll the part that stays by more than 17°, and the servos never
+have to lift the long half.
+
+### 3.3 Implementation (step 1)
+
+- `sim/rubiksnake/mjcf.py`: new `Physics` fields `length_unit`, `gravity`, `floor`, `floor_friction`,
+  `free_base`; `robot_physics()` returns the values above. The defaults keep the old floating snake, and all
+  existing tests pass unchanged.
+- `sim/rubiksnake/robot.py`: `PhysicalSnake` keeps one running simulation, so the pose on the floor carries over
+  from move to move. All wedge pairs collide (with soft servos, parts on the same side of a joint can move
+  against each other too). Servo targets are continuous: a joint at three quarter turns twisted by +1 goes on to
+  2π, not back to 0.
+- `sim/tests/test_robot.py`: the stick lies still on the floor, four quarter turns of one joint end at 2π,
+  a too-weak servo cannot twist.
 
 ## 4. Low-level controller
 
@@ -86,9 +101,46 @@ compact shapes):
 
 This shows whether a learned controller is needed at all, and for which moves.
 
+**Result** (`sim/train/robot_moves.py`, `sim/runs/robot`): the 137 paths of the stage 5 planner from the stick
+to the 139 evaluation shapes plus Ball, Cobra and Snowflake (3,254 moves, `scripts/planner-paths.mjs`), each
+move executed on the robot lying on the floor. After a failed move the snake is put down afresh in the shape
+after that move, so the rest of the path is still measured.
+
+| Servo stall torque | Moves done | Failed: torque | collision | drift | settle | Paths without any failure |
+|---|---|---|---|---|---|---|
+| 0.25 N m | 46.6 % | 249 | 149 | 460 | 880 | 0/137 |
+| 0.5 N m | 93.6 % | 29 | 39 | 119 | 22 | 31/137 |
+| 1 N m | 99.4 % | 0 | 6 | 11 | 1 | 122/137 |
+| **1.5 N m** | **99.6 %** | 0 | 4 | 8 | 0 | **126/137** |
+| 3 N m | 99.7 % | 0 | 4 | 6 | 0 | 128/137 |
+| 6 N m | 99.7 % | 0 | 4 | 5 | 0 | 129/137 |
+
+(`torque`: the joint stalled without wedge contact; `collision`: stalled with wedge contact across the joint;
+`drift`: another joint was pushed more than 0.1 rad off its quarter turn; `settle`: a joint was off after the
+snake came to rest.)
+
+Findings:
+
+- **From about 1 N m on, the scripted ramp is enough.** At 1.5 N m the twisted joint needs 0.37 N m in the median,
+  0.74 N m at the 90th and 1.34 N m at the 99th percentile; it hits the limit in 2 % of the moves and still
+  arrives. Every move takes about 0.54 s.
+- **The snake rolls instead of lifting.** In 51 % of the moves the part that should stay rolls by more than
+  0.3 rad, in 3.5 % by more than 1.2 rad. Its pose on the floor changes all the time, which the planner does
+  not see; it does not need to as long as the moves go through.
+- **The 12 failures at 1.5 N m are all in compact shapes** (8 in `compact3d`, 3 in `compact40`, 1 in `far60`). The
+  exact sweep lets these moves through; with soft servos (kp 30) the other joints give a little, and in tight
+  spots the moving part then touches or pushes another joint off by 0.1-0.8 rad. Stiffer servos (kp 2000) or a
+  looser drift limit let them through: they are tight moves, not impossible ones.
+- **Below 1 N m it breaks down quickly**: at 0.5 N m 6 % of the moves fail and only 31 of 137 paths get through
+  without failure; at 0.25 N m half of the moves fail.
+- A first run gave 95 %; the cause was a bug in my executor, not physics: a joint at three quarter turns twisted
+  by +1 was driven back to 0 instead of on to 2π. Fixed, with a test.
+
 ### 4.2 Step B: learned controller
 
-Only if step A leaves many moves failing. A separate small RL problem, one episode per move:
+Only if step A leaves many moves failing. With servos from 1 N m on it does not (4.1), so step B is only worth
+it for weaker motors, for the tight moves of compact shapes, or for speed (overlapping moves, section 5.2).
+A separate small RL problem, one episode per move:
 
 - **Observation:** joint angles and velocities, the move command (which joints, direction, progress), the
   gravity direction in each wedge's frame (or the orientation of wedge 0), contact flags with the floor per wedge.
@@ -165,18 +217,16 @@ Findings:
 
 | Step | Result | Acceptance |
 |---|---|---|
-| 1 | Physics v2 (`Physics` options: gravity, floor, free base, real units, servo speed/torque, no holding spring); old behaviour stays the default | existing tests green; with the old settings 1043/1046 agreement as before |
-| 2 | Scripted ramp on physics v2 (step A) | report: share of planner moves that still work, failure causes, time per move |
-| 3 | Learned low-level controller (step B), only if step 2 shows many failures | success rate per move clearly above the scripted ramp on held-out moves |
-| 4 | Planner on the new executor | stage-5 targets (Cobra, Snowflake, Ball, compact shapes) reached lying on the floor |
+| 1 ✓ | Physics v2 (`Physics` options: gravity, floor, free base, real units, servo speed/torque, no holding spring); old behaviour stays the default | existing tests green (241 with the new ones) |
+| 2 ✓ | Scripted ramp on physics v2 (step A) | section 4.1: 99.6 % of the planner's moves at 1.5 N m, failure causes, 0.54 s per move |
+| 3 | Learned low-level controller (step B): not needed for servos from 1 N m on; only for weaker motors or the tight moves of compact shapes | success rate per move clearly above the scripted ramp on held-out moves |
+| 4 (next) | Planner on the new executor: `PhysicalSnake` behind the executor interface, the planner run on it, fine-tuned only if the few failed moves make it loop | stage-5 targets (Cobra, Snowflake, Ball, compact shapes) reached lying on the floor |
 | 5 | Browser: replay with physics (recorded joint trajectories in `snake5`/`snake-xr`) | the robot motion is visible, not only the quarter turns |
 | 6 | Overlapping consecutive moves in the low-level controller (optional) | same shapes, shorter total time, no move that the exact sweep blocks |
 
 ## 7. Open questions
 
-- **Q1: How does the robot lie?** (a) free on the floor (realistic, can tip and slide; recommended),
-  (b) wedge 0 mounted on a stand, gravity on (simpler, no tipping, but the whole snake hangs from one joint, so
-  2.7 Nm and more are needed), (c) keep gravity off and only make the servos weaker and slower.
+- **Q1: How does the robot lie?** Decided 2026-12-05: free on the floor.
 - **Q2: Robot size and servos.** Use the example values from 3.1 (4 cm cells, 50 g per wedge, 1.5 Nm servos), or
   is there a target hardware to model?
 - **Q3: Learned controller right away, or scripted first?** Recommended: scripted first (step 2), because it

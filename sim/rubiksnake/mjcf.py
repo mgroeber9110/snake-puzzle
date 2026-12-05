@@ -1,10 +1,15 @@
 """MuJoCo model of the snake (section 3.2 of docs/training-environment.md).
 
 Each wedge is a body with the exact prism as a convex mesh; body k+1 is a
-child of body k, attached by a hinge on the shared square face. Wedge 0 is
-fixed in the world (gravity is off for shape reaching, so only relative poses
-matter). Every joint has a position actuator with a torque limit. All
-physics values are made up and live in `Physics`.
+child of body k, attached by a hinge on the shared square face. Every joint
+has a position actuator with a torque limit. All physics values are made up
+and live in `Physics`.
+
+Default (shape reaching): wedge 0 is fixed in the world and gravity is off, so
+only relative poses matter; lengths are in cells. `robot_physics()` gives the
+"physics v2" of docs/continuous-control.md: real units (metres, kg, N m), a
+floor with friction, gravity, a free base (the snake lies on the floor) and
+servos with a realistic stall torque.
 """
 
 from __future__ import annotations
@@ -36,6 +41,27 @@ class Physics:
     shrink: float = 0.002          # every wedge face is moved inward by this much: avoids contacts of touching faces
     margin: float = 0.0
     solref: tuple = (0.005, 1.0)  # stiff contacts (time constant, damping ratio)
+    # Physics v2 (docs/continuous-control.md, section 3). Defaults keep the floating snake above.
+    length_unit: float = 1.0       # length of a cell edge in model units (0.04 = 4 cm in metres)
+    gravity: float = 0.0           # m/s^2 along -z
+    floor: bool = False            # a ground plane at z = 0
+    floor_friction: float = 0.5
+    free_base: bool = False        # wedge 0 gets a free joint instead of being fixed in the world
+
+
+def robot_physics(**overrides) -> Physics:
+    """Assumed robot: 4 cm cells, 50 g per wedge, hobby servos with 1.5 N m stall torque.
+
+    No extra holding spring: the joints that are not twisting are held only by
+    their own servo (kp, kv, torque limit), so they can sag under load.
+    """
+    values = dict(
+        length_unit=0.04, wedge_mass=0.05, gravity=9.81, floor=True, free_base=True,
+        kp=30.0, kv=1.0, armature=5e-4, torque_limit=1.5,
+        twist_time=0.5, time_limit=1.5, tolerance=0.05, hold_stiffness=0.0, hold_damping=0.0,
+        max_drift=0.1, timestep=0.001, solref=(0.004, 1.0))
+    values.update(overrides)
+    return Physics(**values)
 
 
 def _quat(m: np.ndarray) -> str:
@@ -59,20 +85,23 @@ def inset_wedge(clearance: float) -> np.ndarray:
 
 def build_mjcf(num_wedges: int = 24, physics: Physics | None = None) -> str:
     p = physics or Physics()
-    verts = " ".join(f"{x:.6g}" for x in inset_wedge(p.shrink).ravel())
+    u = p.length_unit
+    verts = " ".join(f"{x:.6g}" for x in (u * inset_wedge(p.shrink)).ravel())
     condim = 3 if p.friction > 0 else 1
     base_quat = _quat(JOINT_BASE)
     body = []
     for k in range(num_wedges):
         indent = "  " * (k + 2)
         if k == 0:
-            body.append(f'{indent}<body name="w0">')
+            body.append(f'{indent}<body name="w0" pos="0 0 {u:.6g}">' if p.free_base else f'{indent}<body name="w0">')
+            if p.free_base:
+                body.append(f'{indent}  <freejoint name="base"/>')
         else:
-            body.append(f'{indent}<body name="w{k}" pos="0 0 -1" quat="{base_quat}">')
+            body.append(f'{indent}<body name="w{k}" pos="0 0 {-u:.6g}" quat="{base_quat}">')
             body.append(f'{indent}  <joint name="j{k - 1}" type="hinge" axis="0 1 0" '
                         f'armature="{p.armature}"/>')
         body.append(f'{indent}  <geom name="g{k}" type="mesh" mesh="wedge" mass="{p.wedge_mass}" '
-                    f'condim="{condim}" solref="{p.solref[0]} {p.solref[1]}" friction="{p.friction} 0 0" margin="{p.margin}" '
+                    f'contype="9" conaffinity="1" condim="{condim}" solref="{p.solref[0]} {p.solref[1]}" friction="{p.friction} 0 0" margin="{p.margin}" '
                     f'rgba="{0.15 if k % 2 == 0 else 0.9} 0.4 0.8 1"/>')
     for k in reversed(range(num_wedges)):
         body.append("  " * (k + 2) + "</body>")
@@ -80,13 +109,17 @@ def build_mjcf(num_wedges: int = 24, physics: Physics | None = None) -> str:
         f'    <position name="a{j}" joint="j{j}" kp="{p.kp}" kv="{p.kv}" '
         f'forcerange="{-p.torque_limit} {p.torque_limit}" forcelimited="true"/>'
         for j in range(num_wedges - 1))
+    # Wedges: contype bit 8 touches the floor (conaffinity 8), wedge-wedge contacts use bit 1
+    # (the executors switch them per move). The floor has no contype, so wedges never match it through bit 1.
+    floor = (f'    <geom name="floor" type="plane" size="0 0 1" contype="0" conaffinity="8" condim="3" '
+             f'friction="{p.floor_friction} 0.005 0.0001" solref="{p.solref[0]} {p.solref[1]}"/>\n') if p.floor else ""
     return f"""<mujoco model="rubiksnake">
-  <option timestep="{p.timestep}" gravity="0 0 0" integrator="implicitfast"/>
+  <option timestep="{p.timestep}" gravity="0 0 {-p.gravity}" integrator="implicitfast"/>
   <asset>
     <mesh name="wedge" vertex="{verts}"/>
   </asset>
   <worldbody>
-{chr(10).join(body)}
+{floor}{chr(10).join(body)}
   </worldbody>
   <actuator>
 {acts}
