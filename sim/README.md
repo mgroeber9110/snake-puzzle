@@ -21,6 +21,7 @@ python train/evaluate.py runs/stage1/model_final.zip --depths 1-30
 | `rubiksnake/sweep.py` | Vectorized port of `src/sweep.js`, the exact check of the path of a twist. |
 | `rubiksnake/mjcf.py` | MuJoCo model: 24 wedge bodies with the exact prism as convex mesh, hinges on the shared faces, a position servo per joint. All physics values are made up and live in `Physics`. |
 | `rubiksnake/executor.py` | `MujocoExecutor` runs a twist (target ramps 90° in 0.4 s; blocked if the joint has not arrived after 0.8 s or another joint was pushed off). `KinematicExecutor` uses the exact sweep instead. Both cache results. |
+| `rubiksnake/robot.py` | `PhysicalSnake`: the robot lying free on the floor (`mjcf.robot_physics()`: gravity, floor, real units, 1.5 N m servos), moves executed one after the other with a scripted ramp; see `docs/continuous-control.md`. |
 | `rubiksnake/env.py` | `RubikSnakeEnv`, task `reach_shape`. |
 | `rubiksnake/shapes.py` | Named shapes (Wolf, Cat, Snowflake, Cobra, Ball), near shapes (random walks from the stick), generated flat shapes. |
 | `rubiksnake/search.py` | A* baseline with the angle distance as heuristic and lazy executor checks. |
