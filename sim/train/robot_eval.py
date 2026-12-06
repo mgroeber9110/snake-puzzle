@@ -34,7 +34,7 @@ def shapes():
     return out
 
 
-def run_shape(shape, model_path, samples, torque, record):
+def run_shape(shape, model_path, samples, torque, record, max_drift=0.1, replays=True):
     import torch
     from sb3_contrib import MaskablePPO
 
@@ -43,7 +43,7 @@ def run_shape(shape, model_path, samples, torque, record):
     torch.set_num_threads(1)
     torch.manual_seed(0)
     model = MaskablePPO.load(model_path)
-    env = RubikSnakeEnv(executor="robot", physics=robot_physics(torque_limit=torque), max_steps=200,
+    env = RubikSnakeEnv(executor="robot", physics=robot_physics(torque_limit=torque, max_drift=max_drift), max_steps=200,
                         revisit=True, blocked_memory=True)
     ex = env.executor
     target = np.array(shape["angles"])
@@ -85,13 +85,16 @@ def main():
     ap.add_argument("--torque", type=float, default=1.5)
     ap.add_argument("--out", default="runs/robot")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--max-drift", type=float, default=0.1, help="rad another joint may give way during a move")
+    ap.add_argument("--no-replays", action="store_true", help="do not write src/replays/robot-*.json")
     args = ap.parse_args()
     todo = shapes()[: args.limit or None]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     with Pool(4) as pool:
-        res = pool.starmap(run_shape, [(s, args.model, args.samples, args.torque, s["name"] in NAMED) for s in todo],
+        res = pool.starmap(run_shape, [(s, args.model, args.samples, args.torque, s["name"] in NAMED and not args.no_replays, args.max_drift)
+                            for s in todo],
                            chunksize=1)
     report = []
     for s, atts in zip(todo, res):

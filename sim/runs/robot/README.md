@@ -22,3 +22,5 @@ Causes: `torque` the joint stalled without wedge contact, `collision` stalled wi
 (`PYTHONPATH=. python train/robot_eval.py --out runs/robot`, 75 s on 4 cores): 141/142 shapes with the most likely
 move, 142/142 best of 1+4 samples. Also writes the recorded motion of Ball, Cobra and Snowflake to
 `src/replays/robot-*.json` for `src/snake6.html`.
+
+`drift005/`: the same with `--max-drift 0.05 --no-replays` (139/142 most likely move, 142/142 best of 5; still 75 moves done that the exact sweep blocks).

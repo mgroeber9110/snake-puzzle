@@ -276,6 +276,9 @@ Findings:
   measures which moves need learning at all and gives the baseline to beat.
 - **Q4: Edges.** With sharp edges `0,2,2,0` stays unreachable (Wolf, Cat). A real robot might have rounded edges
   or play; that is a separate decision and not needed for this draft.
-- **Q5: How much may the robot give way?** With the drift limit of 0.1 rad the robot completes about 5 % of the
-  moves that the exact (rigid) geometry blocks, by bending other joints by up to 5.6°. Keep it (servos with play),
-  or set it to 0.05 rad like the rigid MuJoCo executor, so that the robot only does what the puzzle allows?
+- **Q5: How much may the robot give way?** The robot completes about 5 % of the moves that the exact (rigid)
+  geometry blocks. A tighter drift limit does not stop that: with 0.05 rad instead of 0.1 rad it still completes
+  75 such moves in the evaluation (65 before), and reaches 139/142 shapes with the most likely move, 142/142 best
+  of 5 (`sim/runs/robot/drift005`). The give comes from the soft servos (kp 30 N m/rad) together with the contact
+  softness, not from the limit alone. To make the robot as strict as the puzzle, the servos would have to be much
+  stiffer (kp 2000 removed the tight-move failures in 4.1). For reaching shapes it makes no difference.
