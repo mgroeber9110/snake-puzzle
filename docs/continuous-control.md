@@ -1,8 +1,8 @@
 # Draft: Continuous low-level control for the Rubik's Snake robot
 
-Status: draft for discussion · updated 2026-12-05
+Status: draft for discussion · updated 2026-12-06
 
-Decided so far: the robot lies free on the floor (Q1, 2026-12-05). Steps 1 and 2 are done (sections 3.3 and 4.1).
+Decided so far: the robot lies free on the floor (Q1, 2026-12-05). Steps 1, 2, 4 and 5 are done (sections 3.3, 4.1, 4.4 and 4.5); step 3, a learned controller, is not needed for 1.5 N m servos.
 
 The question behind this draft: should the network learn continuous motions (small fractional twists) instead of
 choosing discrete quarter turns and masking out impossible ones?
@@ -172,6 +172,49 @@ part off the floor by bending another, or move its centre of mass before a move 
   angles no longer works once the pose on the floor matters. Planner fine-tuning will be slower than today
   (about 150-350k steps in 20-60 minutes); to be measured in step A.
 
+### 4.4 Result: the planner on the robot (step 4)
+
+`RobotExecutor` (`sim/rubiksnake/robot.py`, `executor="robot"` in `RubikSnakeEnv`) puts `PhysicalSnake` behind the
+executor interface. The robot keeps its pose on the floor from move to move; a move that fails physically is
+reported as blocked, like a collision in training. If a failed move leaves a joint off its quarter turn, the
+robot is put down afresh in its shape (a "rescue"). `sim/train/robot_eval.py` runs the stage 5 network
+(`deadend`) unchanged on it: most likely move, 200 steps, and for shapes not reached up to 4 sampled attempts.
+
+| Shapes | Reached (most likely move) | Best of 1+4 | Moves / distance | Blocked per run: geometry / physics only | Rescues |
+|---|---|---|---|---|---|
+| Ball, Cobra, Snowflake | 3/3 | 3/3 | 1.26 / 1.00 / 1.00 | 0 / 0 | 0 |
+| compact3d | 20/20 | 20/20 | 1.95 | 3.5 / 0.45 | 6 |
+| compact40 | 39/40 | 40/40 | 1.48 | 6.1 / 0.12 | 4 |
+| far60 + far100 | 40/40 | 40/40 | 1.20 / 1.35 | 0.3-0.8 / 0.05 | 2 |
+| flat18 + flat24 | 39/39 | 39/39 | 1.02 / 1.03 | 0.1 / 0 | 0 |
+| **all** | **141/142** | **142/142** | | | 12 |
+
+(`sim/runs/robot/planner_eval.md`; "geometry" are moves the exact sweep blocks too, "physics only" moves the exact
+sweep lets through but the robot does not. With the exact executor the same network reaches 137/142 with the
+most likely move, `sim/runs/robot/paths.json`.)
+
+Findings:
+
+- **No fine-tuning needed.** The network reaches every shape on the robot without any change. The few moves that
+  fail only physically (0.05-0.45 per run) are absorbed by its blocked memory, as collisions are.
+- The robot even does slightly better than the exact executor (141 against 137). The physical failures change
+  the course of a run a little and break some of the loops of the most likely move; this is luck, not skill.
+- **The robot gets through some moves that the exact geometry blocks**: 65 of the 4,244 moves tried in the evaluation. A
+  separate check of 2,581 geometrically blocked moves gave 123 (4.8 %) that the robot completes. In all of them
+  the other joints bend by up to 0.098 rad (5.6°, the drift limit is 0.1 rad) and the wedges overlap by at most
+  0.9 mm (median 0.2 mm) on 4 cm cells. The robot squeezes through by giving way in the other servos. A real
+  robot with servo play of a few degrees might do the same; whether that is allowed is a question of the drift
+  limit (Q5).
+- The pose on the floor is not in the planner's observation, and it does not need it at 1.5 N m.
+
+### 4.5 Browser replay (step 5)
+
+`src/snake6.html` plays the recorded robot motion: base position and orientation plus all 23 joint angles at 30
+frames per second, written by `robot_eval.py` for Ball, Cobra and Snowflake (`src/replays/robot-*.json`, 150-230 KB
+each). The page rebuilds every wedge the way the MuJoCo model chains its bodies (checked against MuJoCo's own
+body positions to 0.05 mm), shows the floor, follows the snake with the camera, and lists every move tried with
+its outcome. Time slider, speed 0.25-4×, `?replay=<url>&t=<seconds>&speed=<x>`, or a recorded file.
+
 ## 5. Moves with two joints at once
 
 ### 5.1 Measurement
@@ -220,8 +263,8 @@ Findings:
 | 1 ✓ | Physics v2 (`Physics` options: gravity, floor, free base, real units, servo speed/torque, no holding spring); old behaviour stays the default | existing tests green (241 with the new ones) |
 | 2 ✓ | Scripted ramp on physics v2 (step A) | section 4.1: 99.6 % of the planner's moves at 1.5 N m, failure causes, 0.54 s per move |
 | 3 | Learned low-level controller (step B): not needed for servos from 1 N m on; only for weaker motors or the tight moves of compact shapes | success rate per move clearly above the scripted ramp on held-out moves |
-| 4 (next) | Planner on the new executor: `PhysicalSnake` behind the executor interface, the planner run on it, fine-tuned only if the few failed moves make it loop | stage-5 targets (Cobra, Snowflake, Ball, compact shapes) reached lying on the floor |
-| 5 | Browser: replay with physics (recorded joint trajectories in `snake5`/`snake-xr`) | the robot motion is visible, not only the quarter turns |
+| 4 ✓ | Planner on the new executor: `RobotExecutor`, the stage 5 network unchanged | section 4.4: 141/142 shapes with the most likely move, 142/142 best of 5; no fine-tuning needed |
+| 5 ✓ | Browser: replay with physics (`src/snake6.html`, recorded robot motion) | section 4.5: the robot motion is visible, not only the quarter turns |
 | 6 | Overlapping consecutive moves in the low-level controller (optional) | same shapes, shorter total time, no move that the exact sweep blocks |
 
 ## 7. Open questions
@@ -233,3 +276,6 @@ Findings:
   measures which moves need learning at all and gives the baseline to beat.
 - **Q4: Edges.** With sharp edges `0,2,2,0` stays unreachable (Wolf, Cat). A real robot might have rounded edges
   or play; that is a separate decision and not needed for this draft.
+- **Q5: How much may the robot give way?** With the drift limit of 0.1 rad the robot completes about 5 % of the
+  moves that the exact (rigid) geometry blocks, by bending other joints by up to 5.6°. Keep it (servos with play),
+  or set it to 0.05 rad like the rigid MuJoCo executor, so that the robot only does what the puzzle allows?

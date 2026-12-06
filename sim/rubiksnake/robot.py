@@ -52,6 +52,9 @@ class PhysicalSnake:
         self.wedge_body = np.array([m.body(f"w{k}").id for k in range(num_wedges)])
         self.angles = np.zeros(self.num_joints, dtype=np.int64)
         self.time = 0.0
+        self.frames: list | None = None    # set to [] to record (time, base pos, base quat, joint angles)
+        self.frame_every = max(1, int(round(1 / (30 * self.p.timestep))))  # 30 frames per second
+        self._k = 0
 
     # --- state -------------------------------------------------------------------------------
     def joint_q(self) -> np.ndarray:
@@ -77,6 +80,8 @@ class PhysicalSnake:
         mujoco.mj_forward(m, d)
         self.angles = np.asarray(angles, dtype=np.int64).copy()
         self._set_wedge_contacts(None)
+        if self.frames is not None:
+            self.record({"reset": [int(x) for x in self.angles]})
         self._run(settle)
 
     def _set_wedge_contacts(self, joint):
@@ -94,13 +99,37 @@ class PhysicalSnake:
         m.geom_contype[g[joint + 1:]] = 9
         m.geom_conaffinity[g[joint + 1:]] = 0
 
+    def _step(self):
+        mujoco.mj_step(self.model, self.data)
+        self._k += 1
+        if self.frames is not None and self._k % self.frame_every == 0:
+            self.record()
+
+    def record(self, event=None):
+        d = self.data
+        f = [round(self._k * self.p.timestep, 4), [round(float(x), 5) for x in d.qpos[:3]],
+             [round(float(x), 5) for x in d.qpos[3:7]], [round(float(x), 4) for x in d.qpos[self.jq]]]
+        if event is not None:
+            f.append(event)
+        self.frames.append(f)
+
     def _run(self, seconds: float):
         for _ in range(int(round(seconds / self.p.timestep))):
-            mujoco.mj_step(self.model, self.data)
+            self._step()
         self.time += seconds
 
     def wedge_rots(self) -> np.ndarray:
         return self.data.xmat[self.wedge_body].reshape(-1, 3, 3).copy()
+
+    def wedge_penetration(self) -> float:
+        """Deepest overlap between two wedges right now (m, 0 if none)."""
+        d = self.data
+        worst = 0.0
+        for i in range(d.ncon):
+            c = d.contact[i]
+            if c.geom1 != self.floor_geom and c.geom2 != self.floor_geom:
+                worst = max(worst, -c.dist)
+        return worst
 
     def wedge_contact_force(self) -> float:
         d, m = self.data, self.model
@@ -135,19 +164,20 @@ class PhysicalSnake:
         rot0 = self.wedge_rots()
         ramp = max(1, int(round(p.twist_time / p.timestep)))
         steps = int(round(p.time_limit / p.timestep))
-        peak = jpeak = drift = 0.0
+        peak = jpeak = drift = pen = 0.0
         contact = False
         arrived = False
         k_done = steps
         for k in range(1, steps + 1):
             d.ctrl[:] = hold
             d.ctrl[joint] = start + (goal - start) * min(1.0, k / ramp)
-            mujoco.mj_step(m, d)
+            self._step()
             if k % 5 == 0:
                 tq = np.abs(d.actuator_force)
                 peak = max(peak, tq.max())
                 jpeak = max(jpeak, tq[joint])
                 drift = max(drift, np.abs(d.qpos[self.jq][others] - hold[others]).max())
+                pen = max(pen, self.wedge_penetration())
                 if not contact and self.wedge_contact_force() > contact_threshold:
                     contact = True
             if k >= ramp and abs(d.qpos[self.jq[joint]] - goal) < p.tolerance \
@@ -183,4 +213,42 @@ class PhysicalSnake:
         rel = np.einsum("kji,kjl->kil", rot0, self.wedge_rots())
         tilt = float(np.arccos(np.clip((np.trace(rel, axis1=1, axis2=2) - 1) / 2, -1, 1)).min())
         return MoveResult(bool(done), cause, k_done * p.timestep, float(peak), float(jpeak), tilt,
-                          float(drift), bool(contact), self.lifted_wedges(), dict(settle_error=settle_err))
+                          float(drift), bool(contact), self.lifted_wedges(), dict(settle_error=settle_err, penetration=pen))
+
+
+class RobotExecutor:
+    """`PhysicalSnake` behind the executor interface of RubikSnakeEnv (`execute(angles, joint, direction)`).
+
+    The robot keeps its pose on the floor between moves. If the environment asks for a move from other angles
+    than the robot has (new episode), the robot is put down afresh in that shape. A move that fails and leaves
+    a joint off its quarter turn afterwards also puts the robot down afresh (counted in `rescues`).
+    """
+
+    def __init__(self, num_wedges: int = 24, physics: Physics | None = None, check_exact: bool = True):
+        from .executor import KinematicExecutor, TwistResult
+        self.snake = PhysicalSnake(num_wedges, physics)
+        self.TwistResult = TwistResult
+        self.exact = KinematicExecutor() if check_exact else None
+        self.placed = False
+        self.rescues = 0
+        self.through_blocked = 0   # moves done physically although the exact sweep blocks them
+        self.log: list = []
+
+    def execute(self, angles, joint: int, direction: int):
+        angles = np.asarray(angles, dtype=np.int64)
+        if not self.placed or not np.array_equal(angles, self.snake.angles):
+            self.placed = True
+            self.snake.reset(angles)
+        r = self.snake.move(joint, direction)
+        exact_free = None if self.exact is None else self.exact.execute(angles, joint, direction).done
+        if r.done and exact_free is False:
+            self.through_blocked += 1
+        if not r.done and self.snake.joint_error() > self.snake.p.max_drift:
+            self.rescues += 1
+            self.snake.reset(angles)
+        if self.snake.frames is not None:
+            self.snake.record({"move": [joint, direction], "done": r.done, "cause": r.cause})
+        self.log.append(dict(joint=joint, direction=direction, done=r.done, cause=r.cause, exact_free=exact_free,
+                             roll=round(r.tilt_change, 3), joint_torque=round(r.joint_torque, 3),
+                             drift=round(r.max_drift, 3), penetration=round(r.info["penetration"], 5)))
+        return self.TwistResult(done=r.done, blocked=not r.done, sim_time=r.sim_time)

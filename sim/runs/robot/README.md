@@ -15,3 +15,10 @@ shape after that move. `moves_1.5Nm.json` has every move at 1.5 N m (torques, ro
 
 Causes: `torque` the joint stalled without wedge contact, `collision` stalled with wedge contact across the joint,
 `drift` another joint was pushed more than 0.1 rad off, `settle` a joint was off after the snake settled.
+
+## Step 4: the planner on the robot
+
+`planner_eval.md` / `planner_eval.json`: the stage 5 network unchanged with `executor="robot"`
+(`PYTHONPATH=. python train/robot_eval.py --out runs/robot`, 75 s on 4 cores): 141/142 shapes with the most likely
+move, 142/142 best of 1+4 samples. Also writes the recorded motion of Ball, Cobra and Snowflake to
+`src/replays/robot-*.json` for `src/snake6.html`.

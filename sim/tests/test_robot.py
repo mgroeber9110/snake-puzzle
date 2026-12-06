@@ -37,3 +37,17 @@ def test_weak_servo_cannot_twist():
     s.reset(straight())
     r = s.move(11, 1)
     assert not r.done and s.angles[11] == 0
+
+
+def test_robot_executor_in_env():
+    from rubiksnake.env import RubikSnakeEnv
+    from rubiksnake.kinematics import twist
+    env = RubikSnakeEnv(executor="robot", max_steps=5)
+    target = twist(twist(straight(), 5, 1), 12, -1)
+    env.reset(seed=0, options={"target": target})
+    assert env.executor.log == []  # reset with a given target executes nothing
+    for action in (10, 25):  # joint 5 +1, joint 12 -1
+        _, _, term, _, info = env.step(action)
+        assert not info["blocked"]
+    assert term
+    assert env.executor.rescues == 0 and env.executor.snake.joint_error() < 0.05
