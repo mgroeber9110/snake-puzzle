@@ -31,6 +31,10 @@ def make_executor(kind: str, num_wedges: int, physics=None):
     if kind == "kinematic":
         from .executor import KinematicExecutor
         return KinematicExecutor()
+    if kind == "robot":  # the robot lying free on the floor (docs/continuous-control.md)
+        from .mjcf import robot_physics
+        from .robot import RobotExecutor
+        return RobotExecutor(num_wedges, physics or robot_physics())
     if kind == "none":  # end-state check only, nothing blocks on the way
         return None
     raise ValueError(f"unknown executor {kind!r}")
@@ -220,7 +224,8 @@ class RubikSnakeEnv(gym.Env):
             self.max_steps = 80
             return self._begin()
         for _ in range(100):
-            self.target = np.asarray(options.get("target", self._draw_target()), dtype=np.int64)
+            # not options.get("target", self._draw_target()): that would draw (and execute) a target anyway
+            self.target = np.asarray(options["target"] if "target" in options else self._draw_target(), dtype=np.int64)
             if "start" in options:
                 self.angles = np.asarray(options["start"], dtype=np.int64).copy()
             elif self.curriculum_depth is not None:

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="The Rubik's Snake as a robot lying on the floor: replay of the physics simulation (MuJoCo) while the trained network reaches a shape.">
+    <link rel="canonical" href="https://www.mgroeber.de/misc/snake6.html"/>
+    <title>Rubik's Snake robot (physics replay)</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #1a1a1a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; }
+        #ui {
+            position: absolute; top: 20px; left: 20px; color: white; background: rgba(0, 0, 0, 0.8);
+            padding: 20px; border-radius: 12px; max-width: 320px; max-height: calc(100vh - 80px); overflow-y: auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        h1 { margin: 0 0 10px 0; font-size: 1.2rem; border-bottom: 1px solid #444; padding-bottom: 10px; }
+        p { margin: 5px 0; font-size: 0.9rem; color: #ccc; }
+        label, .small { display: block; font-size: 0.8rem; color: #888; margin: 10px 0 4px; }
+        select, input[type=file] { width: 100%; box-sizing: border-box; background: #111; color: white; border: 1px solid #444; border-radius: 6px; padding: 6px; }
+        .row { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+        .row input[type=range] { flex: 1; }
+        button { background: #3b82f6; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        button:hover { background: #2563eb; }
+        #info { font-size: 0.85rem; color: #ccc; margin-top: 10px; line-height: 1.5; }
+        #info .ok { color: #4ade80; font-weight: bold; }
+        #info .bad { color: #f87171; font-weight: bold; }
+        #info .warn { color: #fbbf24; }
+        #log { font-family: monospace; font-size: 0.75rem; color: #aaa; margin-top: 8px; max-height: 160px; overflow-y: auto; white-space: pre; }
+        .tick { color: #4ade80; } .cross { color: #f87171; }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    <div id="ui">
+        <h1>Rubik's Snake robot</h1>
+        <p>The snake as a robot lying free on the floor: 4&nbsp;cm cells, 50&nbsp;g per wedge, servos with a stall torque of 1.5&nbsp;N&nbsp;m. The trained network picks the moves, MuJoCo simulates how the robot carries them out.</p>
+        <label for="select">Recorded run</label>
+        <select id="select">
+            <option value="replays/robot-ball.json">Ball</option>
+            <option value="replays/robot-cobra.json">Cobra</option>
+            <option value="replays/robot-snowflake.json">Snowflake</option>
+        </select>
+        <label for="file">or a file from <code>train/robot_eval.py</code></label>
+        <input type="file" id="file" accept=".json,application/json">
+        <div class="row">
+            <button id="play">Pause</button>
+            <button id="restart">Restart</button>
+            <label class="small" style="margin:0"><input type="checkbox" id="follow" checked> follow</label>
+        </div>
+        <div class="row"><span class="small" style="margin:0">time</span><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time"></div>
+        <div class="row"><span class="small" style="margin:0">speed</span><input type="range" id="speed" min="0" max="4" step="1" value="2" aria-label="Speed"><span id="speed-label" class="small" style="margin:0">1×</span></div>
+        <div id="info">Loading…</div>
+        <div id="log"></div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { toNotation } from './notation.js';
+
+        // The pose of every wedge is rebuilt from the recorded MuJoCo state, exactly as the
+        // simulation model (sim/rubiksnake/mjcf.py) chains its bodies: body k+1 sits one cell
+        // down (-z) from body k, rotated by JOINT_BASE, and then turned by the joint angle about y.
+        const NUM_WEDGES = 24;
+        const SPEEDS = [0.25, 0.5, 1, 2, 4];
+        const JOINT_BASE = new THREE.Matrix4().set(
+            -1, 0, 0, 0,
+             0, 0, -1, 0,
+             0, -1, 0, 0,
+             0, 0, 0, 1);
+        const STEP_DOWN = new THREE.Matrix4().makeTranslation(0, 0, -1);
+        const LINK = new THREE.Matrix4().multiplyMatrices(STEP_DOWN, JOINT_BASE);
+
+        function wedgeGeometry() {
+            // Same prism as WEDGE_VERTS in sim/rubiksnake/sweep.py and src/snake4.html (cell = 1).
+            const h = 0.5;
+            const v = new Float32Array([-h, -h, h, h, -h, h, h, -h, -h, -h, -h, -h, -h, h, -h, h, h, -h]);
+            const idx = [0, 2, 1, 0, 3, 2, 3, 4, 5, 3, 5, 2, 0, 4, 3, 1, 2, 5, 0, 1, 5, 0, 5, 4];
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.BufferAttribute(v, 3));
+            g.setIndex(idx);
+            return g.toNonIndexed();
+        }
+
+        // --- scene (z up as in MuJoCo; the world group turns it to three.js' y up) ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x222222);
+        scene.fog = new THREE.Fog(0x222222, 40, 120);
+        const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
+        camera.position.set(14, 12, 16);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+        sun.position.set(10, 25, 10);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
+        sun.shadow.bias = -0.0005;
+        scene.add(sun, sun.target);
+
+        const world = new THREE.Group();
+        world.rotation.x = -Math.PI / 2;
+        scene.add(world);
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400),
+            new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.9, metalness: 0.1 }));
+        floor.receiveShadow = true;
+        world.add(floor);
+        const grid = new THREE.GridHelper(400, 100, 0x555555, 0x3a3a3a); // one line every 4 cells = 16 cm
+        grid.rotation.x = Math.PI / 2;
+        grid.position.z = 0.005;
+        world.add(grid);
+
+        const geo = wedgeGeometry();
+        geo.computeVertexNormals();
+        const mats = [
+            new THREE.MeshStandardMaterial({ color: 0xcc3333, roughness: 0.3, flatShading: true }),
+            new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.3, flatShading: true }),
+        ];
+        const edges = new THREE.EdgesGeometry(geo);
+        const wedges = [];
+        for (let k = 0; k < NUM_WEDGES; k++) {
+            const m = new THREE.Mesh(geo, mats[k % 2]);
+            m.castShadow = m.receiveShadow = true;
+            m.matrixAutoUpdate = false;
+            m.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111111 })));
+            world.add(m);
+            wedges.push(m);
+        }
+
+        // --- playback ---
+        const state = { run: null, t: 0, playing: true, speed: 1, cell: 0.04, lastEvent: -1, centre: new THREE.Vector3() };
+        window.robotReplay = state; // for automated checks
+
+        const rotY = new THREE.Matrix4();
+        const tmp = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const p = new THREE.Vector3();
+        const one = new THREE.Vector3(1, 1, 1);
+
+        function lerpFrames(t) {
+            const fr = state.run.frames;
+            let lo = 0, hi = fr.length - 1;
+            if (t <= fr[0][0]) return fr[0];
+            if (t >= fr[hi][0]) return fr[hi];
+            while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fr[mid][0] <= t) lo = mid; else hi = mid; }
+            const a = fr[lo], b = fr[hi];
+            if (b[4] && b[4].reset) return a; // never blend across a reset (the robot was put down afresh)
+            const s = (t - a[0]) / Math.max(1e-9, b[0] - a[0]);
+            const qa = new THREE.Quaternion(a[2][1], a[2][2], a[2][3], a[2][0]);
+            const qb = new THREE.Quaternion(b[2][1], b[2][2], b[2][3], b[2][0]);
+            qa.slerp(qb, s);
+            return [t, a[1].map((x, i) => x + (b[1][i] - x) * s), [qa.w, qa.x, qa.y, qa.z],
+                a[3].map((x, i) => x + (b[3][i] - x) * s)];
+        }
+
+        function pose(frame) {
+            const [, pos, quat, joints] = frame;
+            p.set(pos[0] / state.cell, pos[1] / state.cell, pos[2] / state.cell);
+            q.set(quat[1], quat[2], quat[3], quat[0]);
+            const m = new THREE.Matrix4().compose(p, q, one);
+            state.centre.set(0, 0, 0);
+            for (let k = 0; k < NUM_WEDGES; k++) {
+                if (k > 0) {
+                    m.multiply(LINK).multiply(rotY.makeRotationY(joints[k - 1]));
+                }
+                wedges[k].matrix.copy(m);
+                state.centre.add(tmp.setPosition(0, 0, 0) && new THREE.Vector3().setFromMatrixPosition(m));
+            }
+            state.centre.divideScalar(NUM_WEDGES);
+        }
+
+        function quarterTurns(joints) {
+            return joints.map((x) => ((Math.round(x / (Math.PI / 2)) % 4) + 4) % 4);
+        }
+
+        function events() {
+            return state.run.frames.map((f, i) => [i, f]).filter(([, f]) => f[4] && f[4].move);
+        }
+
+        function updateInfo() {
+            const run = state.run;
+            const ev = events().filter(([, f]) => f[0] <= state.t);
+            const done = ev.filter(([, f]) => f[4].done).length;
+            const failed = ev.length - done;
+            const frame = lerpFrames(state.t);
+            const last = ev.length ? ev[ev.length - 1][1][4] : null;
+            const total = run.frames[run.frames.length - 1][0];
+            const finished = state.t >= total;
+            const meta = run.meta || {};
+            let html = `<b>${meta.target_name ?? 'run'}</b> · network ${meta.policy ?? '?'}<br>` +
+                `time ${state.t.toFixed(1)} s of ${total.toFixed(1)} s<br>` +
+                `moves tried ${ev.length} of ${run.tried ? run.tried.length : '?'}: ` +
+                `<span class="ok">${done} done</span>` + (failed ? `, <span class="bad">${failed} failed</span>` : '') + '<br>';
+            if (last) html += `last: joint ${last.move[0]} ${last.move[1] > 0 ? '+' : '−'}90° ` +
+                (last.done ? '<span class="ok">done</span>' : `<span class="bad">${last.cause}</span>`) + '<br>';
+            const resets = state.run.frames.filter((f) => f[4] && f[4].reset && f[0] > 0.01 && f[0] <= state.t).length;
+            if (resets) html += `<span class="warn">put down afresh ${resets}×</span><br>`;
+            if (finished) html += meta.success ? '<span class="ok">Target reached.</span>' : '<span class="bad">Target not reached.</span>';
+            html += `<br><span class="small" style="display:inline">shape now: ${toNotation(quarterTurns(frame[3])) || '(stick)'}</span>`;
+            document.getElementById('info').innerHTML = html;
+            if (ev.length - 1 !== state.lastEvent) {
+                state.lastEvent = ev.length - 1;
+                document.getElementById('log').innerHTML = ev.map(([, f]) => {
+                    const e = f[4];
+                    return `${f[0].toFixed(1).padStart(6)} s  joint ${String(e.move[0]).padStart(2)} ${e.move[1] > 0 ? '+' : '−'}  ` +
+                        (e.done ? '<span class="tick">✓</span>' : `<span class="cross">✗ ${e.cause}</span>`);
+                }).join('\n');
+                const log = document.getElementById('log');
+                log.scrollTop = log.scrollHeight;
+            }
+            document.getElementById('scrub').value = Math.round(1000 * state.t / total);
+        }
+
+        function load(run, label) {
+            if (!run.frames || !run.frames.length) throw new Error('no frames: record with train/robot_eval.py');
+            state.run = run;
+            state.cell = run.physics?.cell ?? 0.04;
+            state.t = 0;
+            state.lastEvent = -2;
+            state.playing = true;
+            document.getElementById('play').textContent = 'Pause';
+            pose(lerpFrames(0));
+            controls.target.copy(worldCentre());
+            updateInfo();
+        }
+
+        function worldCentre() {
+            return state.centre.clone().applyMatrix4(world.matrixWorld);
+        }
+
+        async function loadUrl(url) {
+            document.getElementById('info').textContent = 'Loading…';
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+                load(await res.json(), url);
+            } catch (e) {
+                document.getElementById('info').innerHTML = `<span class="bad">Could not load ${url}: ${e.message}</span>`;
+            }
+        }
+
+        document.getElementById('select').addEventListener('change', (e) => loadUrl(e.target.value));
+        document.getElementById('file').addEventListener('change', async (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            try { load(JSON.parse(await f.text()), f.name); } catch (err) {
+                document.getElementById('info').innerHTML = `<span class="bad">${err.message}</span>`;
+            }
+        });
+        document.getElementById('play').addEventListener('click', () => {
+            state.playing = !state.playing;
+            document.getElementById('play').textContent = state.playing ? 'Pause' : 'Play';
+        });
+        document.getElementById('restart').addEventListener('click', () => { state.t = 0; state.lastEvent = -2; state.playing = true; document.getElementById('play').textContent = 'Pause'; });
+        document.getElementById('scrub').addEventListener('input', (e) => {
+            if (!state.run) return;
+            const total = state.run.frames[state.run.frames.length - 1][0];
+            state.t = total * e.target.value / 1000;
+            state.playing = false;
+            document.getElementById('play').textContent = 'Play';
+        });
+        document.getElementById('speed').addEventListener('input', (e) => {
+            state.speed = SPEEDS[+e.target.value];
+            document.getElementById('speed-label').textContent = `${state.speed}×`;
+        });
+        addEventListener('resize', () => {
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+        });
+
+        const params = new URLSearchParams(location.search);
+        if (params.has('speed')) {
+            const i = SPEEDS.indexOf(+params.get('speed'));
+            if (i >= 0) { document.getElementById('speed').value = i; state.speed = SPEEDS[i]; document.getElementById('speed-label').textContent = `${state.speed}×`; }
+        }
+        const known = [...document.getElementById('select').options].find((o) => o.value === params.get('replay'));
+        if (known) document.getElementById('select').value = known.value;
+        else if (params.get('replay')) {
+            const opt = document.createElement('option');
+            opt.value = params.get('replay');
+            opt.textContent = params.get('replay');
+            document.getElementById('select').prepend(opt);
+            document.getElementById('select').value = opt.value;
+        }
+        loadUrl(document.getElementById('select').value).then(() => {
+            if (params.has('t') && state.run) { state.t = Math.min(+params.get('t'), state.run.frames[state.run.frames.length - 1][0]); state.playing = false; document.getElementById('play').textContent = 'Play'; }
+        });
+
+        let prev = performance.now();
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.1, (now - prev) / 1000);
+            prev = now;
+            if (state.run) {
+                const total = state.run.frames[state.run.frames.length - 1][0];
+                if (state.playing) state.t = Math.min(total, state.t + dt * state.speed);
+                pose(lerpFrames(state.t));
+                world.updateMatrixWorld();
+                if (document.getElementById('follow').checked) {
+                    const c = worldCentre();
+                    const shift = c.sub(controls.target).multiplyScalar(Math.min(1, dt * 2));
+                    controls.target.add(shift);
+                    camera.position.add(shift);
+                }
+                sun.position.copy(controls.target).add(new THREE.Vector3(10, 25, 10));
+                sun.target.position.copy(controls.target);
+                updateInfo();
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
