@@ -1,0 +1,73 @@
+{
+ "0.25": {
+  "moves": 3254,
+  "done": 1516,
+  "causes": {
+   "ok": 1516,
+   "drift": 460,
+   "collision": 149,
+   "settle": 880,
+   "torque": 249
+  },
+  "clean_paths": 0,
+  "paths": 137
+ },
+ "0.5": {
+  "moves": 3254,
+  "done": 3045,
+  "causes": {
+   "ok": 3045,
+   "collision": 39,
+   "settle": 22,
+   "drift": 119,
+   "torque": 29
+  },
+  "clean_paths": 31,
+  "paths": 137
+ },
+ "1": {
+  "moves": 3254,
+  "done": 3236,
+  "causes": {
+   "ok": 3236,
+   "drift": 11,
+   "collision": 6,
+   "settle": 1
+  },
+  "clean_paths": 122,
+  "paths": 137
+ },
+ "1.5": {
+  "moves": 3254,
+  "done": 3242,
+  "causes": {
+   "ok": 3242,
+   "drift": 8,
+   "collision": 4
+  },
+  "clean_paths": 126,
+  "paths": 137
+ },
+ "3": {
+  "moves": 3254,
+  "done": 3244,
+  "causes": {
+   "ok": 3244,
+   "drift": 6,
+   "collision": 4
+  },
+  "clean_paths": 128,
+  "paths": 137
+ },
+ "6": {
+  "moves": 3254,
+  "done": 3245,
+  "causes": {
+   "ok": 3245,
+   "drift": 5,
+   "collision": 4
+  },
+  "clean_paths": 129,
+  "paths": 137
+ }
+}

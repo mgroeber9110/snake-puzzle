@@ -1,0 +1,2870 @@
+[
+{
+"name": "ball",
+"notation": "1R1-2L3-2R3-3L1-3R1-4L1-4R1-5L3-5R3-6L3-6R3-7L1-7R1-8L3-8R3-9L1-9R1-10L1-10R1-11L3-11R3-12L3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 29,
+"distance": 23,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 31.1
+}
+]
+},
+{
+"name": "cobra",
+"notation": "2L3-2R3-3L1-3R1-4L1-4R1-5L3-5R3-6L3-6R3-7L1-7R3-8L1-9L1-9R1-11L2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "snowflake",
+"notation": "1R3-2L1-2R3-3L3-3R1-4L3-4R1-5L1-5R3-6L1-6R3-7L3-7R1-8L3-8R1-9L1-9R3-10L1-10R3-11L3-11R1-12L3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 23,
+"distance": 23,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 24.9
+}
+]
+},
+{
+"name": "compact3d_000",
+"notation": "1R1-2L3-2R1-3L3-3R2-4L3-4R2-5L1-5R2-6R3-7L1-7R1-8L1-9L2-9R1-10L1-10R3-11L3-11R3-12L3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 32,
+"distance": 25,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 34.2
+}
+]
+},
+{
+"name": "compact3d_001",
+"notation": "2L3-2R1-3L1-3R2-5L2-5R3-7L3-7R2-8R1-9L2-10L3-10R2-11L1-12L2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 63,
+"distance": 21,
+"closest": null,
+"blocked": 10,
+"blocked_exact": 10,
+"blocked_physical": 0,
+"causes": {
+"collision": 10
+},
+"rescues": 0,
+"through_blocked": 5,
+"sim_time": 76.1
+}
+]
+},
+{
+"name": "compact3d_002",
+"notation": "1R3-2L3-2R3-3L1-3R1-4L3-5L3-5R3-6R3-7L3-7R1-8L3-8R2-9L3-9R3-10L1-10R1-11L1-11R3-12L3",
+"attempts": [
+{
+"success": true,
+"steps": 29,
+"distance": 21,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 31.1
+}
+]
+},
+{
+"name": "compact3d_003",
+"notation": "1R1-2L3-3L1-3R1-4L2-4R3-5L1-6L1-6R2-8L3-8R3-9L2-10R2-11L1-11R1-12L3",
+"attempts": [
+{
+"success": true,
+"steps": 26,
+"distance": 20,
+"closest": null,
+"blocked": 2,
+"blocked_exact": 1,
+"blocked_physical": 1,
+"causes": {
+"collision": 2
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 29.9
+}
+]
+},
+{
+"name": "compact3d_004",
+"notation": "2L3-4L2-4R1-5L1-6L3-6R2-8L2-9R3-10L3-10R3-11L1-11R3-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 126,
+"distance": 17,
+"closest": null,
+"blocked": 17,
+"blocked_exact": 13,
+"blocked_physical": 4,
+"causes": {
+"drift": 5,
+"collision": 12
+},
+"rescues": 0,
+"through_blocked": 4,
+"sim_time": 143.5
+}
+]
+},
+{
+"name": "compact3d_005",
+"notation": "1R1-2R3-3R3-4L1-4R1-5R3-6L1-6R1-7L1-7R1-8L3-8R2-9L3-10L3-10R2-11L3-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 53,
+"distance": 20,
+"closest": null,
+"blocked": 7,
+"blocked_exact": 7,
+"blocked_physical": 0,
+"causes": {
+"collision": 6,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 3,
+"sim_time": 61.9
+}
+]
+},
+{
+"name": "compact3d_006",
+"notation": "1R1-2L1-2R2-3L1-4L2-4R1-5L1-5R3-6L3-7R3-8L3-8R3-9L1-10L2-10R3-11L3-11R3-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "compact3d_007",
+"notation": "1R3-2L1-2R1-3L1-4L3-4R1-5L1-5R1-6L2-7L1-7R1-8L2-8R1-9L1-9R2-10L1-10R2-11L1-11R1-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 37,
+"distance": 25,
+"closest": null,
+"blocked": 8,
+"blocked_exact": 8,
+"blocked_physical": 0,
+"causes": {
+"settle": 5,
+"drift": 3
+},
+"rescues": 5,
+"through_blocked": 1,
+"sim_time": 44.4
+}
+]
+},
+{
+"name": "compact3d_008",
+"notation": "1R1-2L3-3R1-4L3-4R3-5L1-6L2-6R3-7L3-8L3-8R3-9L3-9R1-10L1-10R2-12L3-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 20,
+"closest": null,
+"blocked": 2,
+"blocked_exact": 2,
+"blocked_physical": 0,
+"causes": {
+"collision": 1,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 24.8
+}
+]
+},
+{
+"name": "compact3d_009",
+"notation": "1R2-2L1-2R1-3L1-4L1-4R2-5L1-5R1-7L2-8L1-8R3-9L3-9R1-10R1-11L1-11R1-12L2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 42,
+"distance": 22,
+"closest": null,
+"blocked": 4,
+"blocked_exact": 3,
+"blocked_physical": 1,
+"causes": {
+"settle": 1,
+"drift": 2,
+"collision": 1
+},
+"rescues": 1,
+"through_blocked": 0,
+"sim_time": 46.6
+}
+]
+},
+{
+"name": "compact3d_010",
+"notation": "1R1-2R1-3L2-3R3-4R2-5L3-5R3-6L3-7L2-7R3-8L2-8R1-9R1-10L3-10R3-11R1-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 26,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 28.0
+}
+]
+},
+{
+"name": "compact3d_011",
+"notation": "1R1-2L2-2R3-3R1-4L2-4R3-5L2-6L2-7L3-7R1-8R1-9L1-9R1-10R1-11L1-11R2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 35,
+"distance": 22,
+"closest": null,
+"blocked": 5,
+"blocked_exact": 3,
+"blocked_physical": 2,
+"causes": {
+"collision": 3,
+"drift": 2
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 40.4
+}
+]
+},
+{
+"name": "compact3d_012",
+"notation": "2L3-2R1-3L2-3R3-5R2-6L3-6R3-7L3-8L2-9L1-10L1-10R2-11L1-11R1-12L2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 50,
+"distance": 21,
+"closest": null,
+"blocked": 7,
+"blocked_exact": 7,
+"blocked_physical": 0,
+"causes": {
+"drift": 4,
+"collision": 3
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 55.9
+}
+]
+},
+{
+"name": "compact3d_013",
+"notation": "1R2-2L1-2R1-3L1-4R2-5L3-5R3-6L3-6R1-7L2-8R2-9R1-10L3-10R3-11L1-11R1-12L3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 32,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 5,
+"sim_time": 34.2
+}
+]
+},
+{
+"name": "compact3d_014",
+"notation": "2L2-2R3-4L2-4R3-5L2-5R1-6L2-7L1-8L2-8R3-9R3-10L3-10R2-12L2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 67,
+"distance": 22,
+"closest": null,
+"blocked": 7,
+"blocked_exact": 7,
+"blocked_physical": 0,
+"causes": {
+"collision": 7
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 77.4
+}
+]
+},
+{
+"name": "compact3d_015",
+"notation": "1R1-2L1-2R2-3L3-4L1-4R1-5L3-6L2-7R1-8R2-9L3-9R3-10L3-11R2-12L1",
+"attempts": [
+{
+"success": true,
+"steps": 25,
+"distance": 19,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 27.0
+}
+]
+},
+{
+"name": "compact3d_016",
+"notation": "1R1-2L3-2R1-3L3-3R2-4L3-4R3-5L1-6L1-7L1-7R2-8R3-9R1-10L2-10R1-11L3-11R2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 36,
+"distance": 22,
+"closest": null,
+"blocked": 8,
+"blocked_exact": 7,
+"blocked_physical": 1,
+"causes": {
+"drift": 2,
+"collision": 6
+},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 44.2
+}
+]
+},
+{
+"name": "compact3d_017",
+"notation": "1R2-2L2-2R1-3L1-3R1-5L3-5R3-6L2-7L1-7R1-8L1-8R3-9L1-10L3-10R3-11L3-11R2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 30,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 32.2
+}
+]
+},
+{
+"name": "compact3d_018",
+"notation": "1R3-3L1-3R1-4L1-5L3-5R1-6L2-7L1-7R2-8L1-9L1-10L1-10R1-11L1-12L2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 27,
+"distance": 19,
+"closest": null,
+"blocked": 2,
+"blocked_exact": 2,
+"blocked_physical": 0,
+"causes": {
+"collision": 2
+},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 31.0
+}
+]
+},
+{
+"name": "compact3d_019",
+"notation": "1R2-2R1-3L1-4R3-5L2-5R1-6L3-6R3-7L1-7R1-8L1-9L2-9R3-10R1-11L1-11R1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "far100_020",
+"notation": "1R3-2L3-2R1-3R1-4L1-4R2-5R2-6L1-6R1-7L3-8L2-9L2-9R3-10L1-10R2-11L3-11R3",
+"attempts": [
+{
+"success": true,
+"steps": 28,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 30.1
+}
+]
+},
+{
+"name": "far100_021",
+"notation": "1R1-2L2-3L3-3R2-4L3-4R2-5L1-6L1-6R1-7R1-8L1-8R2-10L3-10R1-11L1-11R3-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 57,
+"distance": 22,
+"closest": null,
+"blocked": 3,
+"blocked_exact": 2,
+"blocked_physical": 1,
+"causes": {
+"collision": 2,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 2,
+"sim_time": 62.1
+}
+]
+},
+{
+"name": "far100_022",
+"notation": "1R2-2L1-3L3-3R2-4L1-4R3-5L1-5R1-6L1-6R1-7L3-7R3-8R2-9L3-9R2-10L3-10R3-11L3-11R2",
+"attempts": [
+{
+"success": true,
+"steps": 49,
+"distance": 24,
+"closest": null,
+"blocked": 5,
+"blocked_exact": 5,
+"blocked_physical": 0,
+"causes": {
+"collision": 3,
+"drift": 2
+},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 55.1
+}
+]
+},
+{
+"name": "far100_023",
+"notation": "1R2-2L1-2R1-3L3-3R3-4L3-4R1-5L3-5R1-6L3-6R1-7L2-8R2-10L3-10R3-11L3-11R1-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "far100_024",
+"notation": "2R1-3L2-3R1-4L3-5L1-5R3-6L2-6R3-7R1-8L1-8R2-9R3-10R3-11L2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far100_025",
+"notation": "1R2-2L1-3L3-3R1-4L2-4R1-5R3-6L3-7L1-7R3-8L2-9L1-9R3-10L2-10R3-11L3-11R3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 24,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 25.9
+}
+]
+},
+{
+"name": "far100_026",
+"notation": "1R2-2L2-2R3-3L2-5L1-5R3-6R3-7L1-7R2-8L3-8R1-9L1-9R2-10R1-11L2-11R3-12L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 64,
+"distance": 26,
+"closest": null,
+"blocked": 6,
+"blocked_exact": 6,
+"blocked_physical": 0,
+"causes": {
+"collision": 1,
+"drift": 5
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 68.4
+}
+]
+},
+{
+"name": "far100_027",
+"notation": "1R3-3L3-4L1-5L1-5R2-6L3-6R1-7R3-8L1-8R1-10L3-10R2-11L3-12L1-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far100_028",
+"notation": "1R1-2L1-3L1-3R2-4L1-4R2-5R1-6L3-7L3-7R3-8R2-9L3-9R1-10L3-10R3-11L1-11R2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "far100_029",
+"notation": "1R2-2L3-3L3-4L1-4R2-5R1-6L1-6R3-7L2-8L2-8R1-9L2-10R2-11L1",
+"attempts": [
+{
+"success": true,
+"steps": 26,
+"distance": 20,
+"closest": null,
+"blocked": 2,
+"blocked_exact": 2,
+"blocked_physical": 0,
+"causes": {
+"settle": 2
+},
+"rescues": 2,
+"through_blocked": 0,
+"sim_time": 30.0
+}
+]
+},
+{
+"name": "far100_030",
+"notation": "2R1-3L3-3R2-4L3-4R2-5R1-6L2-7L1-7R3-8R1-9L3-9R1-10L1-10R3-12L1-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 24,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 25.9
+}
+]
+},
+{
+"name": "far100_031",
+"notation": "1R3-2L2-2R3-4L1-5L3-6R2-7L3-8L2-9L1-10L2-11L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far100_032",
+"notation": "1R1-2L3-2R1-3L1-3R3-4R1-5L3-5R1-6L3-7L3-7R3-8R2-9L1-9R3-10L2-11L1-11R3-12L1",
+"attempts": [
+{
+"success": true,
+"steps": 20,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 21.8
+}
+]
+},
+{
+"name": "far100_033",
+"notation": "1R3-2L2-2R1-3L3-3R2-4R3-5L2-5R3-7L3-7R3-8R1-9L1-10L3-10R3-11L1-11R3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 20,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 21.8
+}
+]
+},
+{
+"name": "far100_034",
+"notation": "2L1-3L3-3R1-4L2-5L2-5R1-6R3-7L3-7R3-8L2-9R3-10R1-11L3-11R1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far100_035",
+"notation": "1R2-2R1-3L2-3R3-4L1-5R3-6L3-6R1-7L2-8L1-8R2-9R2-10L1-11L2-11R3-12L2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 28,
+"distance": 24,
+"closest": null,
+"blocked": 2,
+"blocked_exact": 2,
+"blocked_physical": 0,
+"causes": {
+"drift": 1,
+"collision": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 31.1
+}
+]
+},
+{
+"name": "far100_036",
+"notation": "1R3-2R3-3L1-4L2-5L1-5R1-7R1-8L3-8R3-9L1-9R3-10R1-11L3-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "far100_037",
+"notation": "2L3-3R1-4R1-5R2-6L3-7L2-7R1-8L3-8R1-9L1-11L1-12L3",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 14,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.7
+}
+]
+},
+{
+"name": "far100_038",
+"notation": "1R1-2L2-3L3-3R3-4L3-5L2-5R1-6L3-6R1-7L1-8L3-9L2-9R1-10L2-10R1-11L3-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 58,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 61.2
+}
+]
+},
+{
+"name": "far100_039",
+"notation": "2L1-3R3-4L1-4R3-5L3-7R1-8L2-8R1-9R3-10L1-10R1-11L3-11R1-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "far60_040",
+"notation": "2L2-3L1-3R1-4L3-4R3-5L3-6L3-7L3-7R2-8L1-9L3-9R1-10L3-11L2-11R1",
+"attempts": [
+{
+"success": true,
+"steps": 20,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 21.8
+}
+]
+},
+{
+"name": "far60_041",
+"notation": "1R1-2L3-3L3-4L2-5R2-6L3-6R1-7R2-8L3-8R3-9L3-9R1-10L2-11L3-11R3-12L1",
+"attempts": [
+{
+"success": true,
+"steps": 32,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 34.3
+}
+]
+},
+{
+"name": "far60_042",
+"notation": "3L1-3R2-4L3-4R1-5L1-5R1-6L3-6R1-7L1-7R3-8L3-8R1-9L1-9R3-10L1-10R1-11L3-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 39,
+"distance": 20,
+"closest": null,
+"blocked": 5,
+"blocked_exact": 4,
+"blocked_physical": 1,
+"causes": {
+"collision": 4,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 45.4
+}
+]
+},
+{
+"name": "far60_043",
+"notation": "1R2-2L3-3L2-4R2-5L3-6L1-7L2-8L1-9L1-9R1-10L3-10R3-11L1-12L1-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "far60_044",
+"notation": "2R2-3L3-3R1-4R3-5L3-6L2-6R1-7R3-9L1-9R2-10L3-10R1-11L3",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far60_045",
+"notation": "2L1-2R1-3L1-3R2-4L1-4R3-5L2-6L2-6R1-7R3-8L3-9L1-9R1-10L2-11L3-11R3-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 28,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 30.1
+}
+]
+},
+{
+"name": "far60_046",
+"notation": "1R1-2L3-2R2-3L1-3R2-4R1-5R1-6L1-7L3-7R2-8L1-8R2-9L1-9R2-10R3-11L1-11R3",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "far60_047",
+"notation": "1R3-2L3-2R1-4L3-5L1-6L2-6R3-7L2-7R1-8L3-9R2-11R2",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 16,
+"closest": null,
+"blocked": 2,
+"blocked_exact": 2,
+"blocked_physical": 0,
+"causes": {
+"collision": 2
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 25.8
+}
+]
+},
+{
+"name": "far60_048",
+"notation": "2L1-2R3-3R2-4R3-5L3-5R3-6R1-7R1-9L3-10L2-10R1-11R1-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far60_049",
+"notation": "1R3-3R2-4L3-5L1-5R2-6L3-7L1-7R1-8L3-10L1-10R2-11R3-12L2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far60_050",
+"notation": "1R2-2L3-3L1-3R1-4L2-5L1-5R1-6L1-6R3-7L3-7R3-8L1-9L3-10L2-10R3-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 20,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 21.8
+}
+]
+},
+{
+"name": "far60_051",
+"notation": "1R3-2L3-2R3-3R2-4L1-5L3-5R1-6L2-6R3-7L1-7R1-8L1-8R3-9L3-11R1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far60_052",
+"notation": "1R2-2L2-2R3-3L1-3R3-4L2-5L3-6L3-7L1-7R2-8L1-8R1-9R1-10R3-11L3-11R1-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 28,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 30.1
+}
+]
+},
+{
+"name": "far60_053",
+"notation": "1R1-2L3-2R3-3L2-3R3-4L2-4R3-5L1-5R2-6L1-6R2-8R1-9R2-10L3-10R1-11L2-11R1-12L3-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 36,
+"distance": 26,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 38.4
+}
+]
+},
+{
+"name": "far60_054",
+"notation": "1R3-2L3-2R1-4L2-5L2-5R1-6L3-6R1-7L2-7R3-8L1-8R1-9L3-10L1-10R1-11L3-11R2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 34,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 2,
+"sim_time": 36.3
+}
+]
+},
+{
+"name": "far60_055",
+"notation": "1R1-2L3-2R2-3R1-4L2-4R1-5R1-6R3-7L1-9R1-10R2-11L3-11R1-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 20,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 21.8
+}
+]
+},
+{
+"name": "far60_056",
+"notation": "2L1-2R3-3R1-4L2-4R3-5L2-5R3-6L1-7L3-7R1-8L3-9L2-10L3-10R3-11L1-11R2-12L3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 24,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 25.9
+}
+]
+},
+{
+"name": "far60_057",
+"notation": "1R3-2L1-2R2-3L1-3R1-4L3-6R3-7R1-9L1-9R3-10L3-10R2-11L3-11R3-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 18,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "far60_058",
+"notation": "1R3-2L2-3L2-3R1-4L3-4R3-6L1-8R3-9L3-11L2-11R1-12L3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "far60_059",
+"notation": "1R3-2R1-3R3-4R1-6L3-6R3-7L1-8R2-9R3-10R3-11L1-11R2-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "flat18_060",
+"notation": "2L2-5L2-6R2-9R2-11L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_061",
+"notation": "2L2-3L2-6L2-8R2-11L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_062",
+"notation": "2R2-4L2-7L2-8R2-10R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_063",
+"notation": "1R2-2R2-5L2-7R2-9R2-10R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_064",
+"notation": "3L2-5R2-9L2-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 8,
+"distance": 8,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 9.3
+}
+]
+},
+{
+"name": "flat18_065",
+"notation": "4L2-6R2-9R2-11L2-12L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 15,
+"distance": 12,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"collision": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.5
+}
+]
+},
+{
+"name": "flat18_066",
+"notation": "1R2-2R2-3R2-5R2-8R2-10L2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_067",
+"notation": "1R2-5L2-6R2-7R2-9R2-10R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_068",
+"notation": "2L2-4R2-5R2-6R2-7R2-8R2-11L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "flat18_069",
+"notation": "3L2-4L2-5R2-6R2-8R2-9R2-11L2-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "flat18_070",
+"notation": "2L2-5R2-10L2-11L2",
+"attempts": [
+{
+"success": true,
+"steps": 8,
+"distance": 8,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 9.3
+}
+]
+},
+{
+"name": "flat18_071",
+"notation": "2L2-4L2-6L2-9L2-10L2-11L2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_072",
+"notation": "1R2-2L2-3L2-4L2-5L2-8L2-10L2-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "flat18_073",
+"notation": "2L2-3L2-5L2-6L2-9L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_074",
+"notation": "2R2-4R2-5R2-7R2-8R2-10R2-11R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "flat18_075",
+"notation": "2R2-4R2-6R2-10R2-11R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_076",
+"notation": "2L2-4R2-6R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 8,
+"distance": 8,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 9.3
+}
+]
+},
+{
+"name": "flat18_077",
+"notation": "3L2-4L2-9L2-10L2-11L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat18_078",
+"notation": "1R2-9L2-10L2-11L2",
+"attempts": [
+{
+"success": true,
+"steps": 8,
+"distance": 8,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 9.3
+}
+]
+},
+{
+"name": "flat24_079",
+"notation": "1R2-4L2-5R2-6R2-7R2-10L2-11R2",
+"attempts": [
+{
+"success": true,
+"steps": 14,
+"distance": 14,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 15.5
+}
+]
+},
+{
+"name": "flat24_080",
+"notation": "2R2-3R2-5L2-6R2-7R2-8R2-10R2-11R2",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "flat24_081",
+"notation": "1R2-2L2-3R2-5R2-6R2-7R2-9L2-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "flat24_082",
+"notation": "1R2-2L2-3R2-5L2-6L2-7R2-10R2-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "flat24_083",
+"notation": "1R2-3L2-6R2-10L2-11R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat24_084",
+"notation": "1R2-2L2-3R2-4R2-5R2-6R2-8L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "flat24_085",
+"notation": "2L2-5L2-7L2-8R2-9R2-10R2-11R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "flat24_086",
+"notation": "1R2-2R2-4L2-5L2-6R2-7R2-8R2-10R2-11R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 20,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 21.8
+}
+]
+},
+{
+"name": "flat24_087",
+"notation": "1R2-2R2-5L2-6R2-7R2-11R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat24_088",
+"notation": "1R2-3L2-4R2-6R2-7R2-10R2-12L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "flat24_089",
+"notation": "2R2-4R2-8L2-10L2-11R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat24_090",
+"notation": "3L2-6L2-7L2-8R2-10R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat24_091",
+"notation": "3L2-5R2-10L2-11L2",
+"attempts": [
+{
+"success": true,
+"steps": 8,
+"distance": 8,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 9.3
+}
+]
+},
+{
+"name": "flat24_092",
+"notation": "1R2-2L2-4L2-5L2-6L2-7R2-8R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 18,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 19.7
+}
+]
+},
+{
+"name": "flat24_093",
+"notation": "1R2-3L2-4L2-7R2-10R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat24_094",
+"notation": "1R2-3R2-4R2-5R2-6R2-8L2-9L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 16,
+"distance": 16,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 17.6
+}
+]
+},
+{
+"name": "flat24_095",
+"notation": "3L2-7R2-8R2-10L2-12L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat24_096",
+"notation": "1R2-3L2-4L2-5L2-8L2-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "flat24_097",
+"notation": "3L2-4L2-9L2-11L2",
+"attempts": [
+{
+"success": true,
+"steps": 8,
+"distance": 8,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 9.3
+}
+]
+},
+{
+"name": "flat24_098",
+"notation": "3L2-4L2-10L2-11L2-12L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 12,
+"distance": 12,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 13.5
+}
+]
+},
+{
+"name": "compact40_099",
+"notation": "1R2-2L1-3L1-4L1-4R1-5R1-6L2-6R3-7L1-7R1-8L1-8R1-9L3-9R3-10L2-10R3-11L1-11R2-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 38,
+"distance": 24,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 3,
+"sim_time": 40.5
+}
+]
+},
+{
+"name": "compact40_100",
+"notation": "1R1-2R1-3L2-4L3-5L1-5R1-6L1-6R2-8L3-8R1-9R2-10L3-10R3-11L1-11R1-12L3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 72,
+"distance": 20,
+"closest": null,
+"blocked": 8,
+"blocked_exact": 8,
+"blocked_physical": 0,
+"causes": {
+"collision": 5,
+"drift": 3
+},
+"rescues": 0,
+"through_blocked": 5,
+"sim_time": 80.6
+}
+]
+},
+{
+"name": "compact40_101",
+"notation": "1R3-2L1-2R1-3L2-3R1-4L3-4R3-5L2-6R2-8L3-9L3-9R3-10L3-11L1-11R3-12L2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 21,
+"distance": 21,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 22.8
+}
+]
+},
+{
+"name": "compact40_102",
+"notation": "1R1-2L1-2R1-4L1-4R3-5L3-5R3-6R2-7R1-8L1-8R1-9L2-9R1-10L3-10R2-11L3-11R3-12L1-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 23,
+"distance": 23,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 24.9
+}
+]
+},
+{
+"name": "compact40_103",
+"notation": "1R3-2R1-3L1-3R2-4L3-4R1-5L3-5R3-6L1-6R1-7L3-7R3-8L2-8R3-9L2-9R3-10R3-11L2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 33,
+"distance": 24,
+"closest": null,
+"blocked": 3,
+"blocked_exact": 3,
+"blocked_physical": 0,
+"causes": {
+"drift": 2,
+"settle": 1
+},
+"rescues": 1,
+"through_blocked": 1,
+"sim_time": 36.3
+}
+]
+},
+{
+"name": "compact40_104",
+"notation": "1R3-2L3-2R2-3L3-4L2-4R1-5L1-5R1-6L3-6R3-7L1-7R1-8L1-8R2-9R1-10L1-10R2-11L3-11R1",
+"attempts": [
+{
+"success": true,
+"steps": 52,
+"distance": 23,
+"closest": null,
+"blocked": 5,
+"blocked_exact": 5,
+"blocked_physical": 0,
+"causes": {
+"collision": 4,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 58.9
+}
+]
+},
+{
+"name": "compact40_105",
+"notation": "1R2-2L2-2R3-3L1-3R1-4R2-5L3-5R2-6R1-7R3-8L1-8R2-9L3-9R2-10R2-11L3-12L3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 36,
+"distance": 25,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"collision": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 39.4
+}
+]
+},
+{
+"name": "compact40_106",
+"notation": "1R1-2L2-3L3-3R3-4L1-4R1-5L3-5R3-6L3-7L2-7R1-8L1-8R3-9L1-9R1-10L2-10R1-11L3-11R1-12L2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 52,
+"distance": 25,
+"closest": null,
+"blocked": 3,
+"blocked_exact": 2,
+"blocked_physical": 1,
+"causes": {
+"drift": 1,
+"collision": 2
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 57.0
+}
+]
+},
+{
+"name": "compact40_107",
+"notation": "1R3-2L3-2R3-4L2-5L1-5R3-6L2-6R1-7R3-8L3-8R3-9L2-10L1-11R2-12L1",
+"attempts": [
+{
+"success": true,
+"steps": 67,
+"distance": 19,
+"closest": null,
+"blocked": 10,
+"blocked_exact": 10,
+"blocked_physical": 0,
+"causes": {
+"collision": 7,
+"drift": 3
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 77.5
+}
+]
+},
+{
+"name": "compact40_108",
+"notation": "1R2-2L3-2R3-3L1-3R3-4L2-5L1-5R1-6L1-6R3-7R3-8L3-8R3-9L1-9R1-10L1-10R1-11L3-11R3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 60,
+"distance": 22,
+"closest": null,
+"blocked": 12,
+"blocked_exact": 12,
+"blocked_physical": 0,
+"causes": {
+"collision": 10,
+"drift": 2
+},
+"rescues": 0,
+"through_blocked": 3,
+"sim_time": 73.1
+}
+]
+},
+{
+"name": "compact40_109",
+"notation": "2R3-3L2-3R1-4R2-5L1-5R1-7L1-7R1-8L1-8R3-9L2-9R3-10R3-11L3-11R2-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 25,
+"distance": 21,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 27.0
+}
+]
+},
+{
+"name": "compact40_110",
+"notation": "2L2-3R1-4L1-4R1-5L2-6L2-7L3-7R2-8L3-8R3-9L1-9R3-10R3-11L3-11R3-12L2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 28,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 30.1
+}
+]
+},
+{
+"name": "compact40_111",
+"notation": "1R1-2R1-3L2-3R3-4R1-5L2-5R1-6L2-6R3-8L3-8R2-10L2-10R3-11L1-11R1-12L3-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 55,
+"distance": 23,
+"closest": null,
+"blocked": 4,
+"blocked_exact": 4,
+"blocked_physical": 0,
+"causes": {
+"collision": 3,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 61.0
+}
+]
+},
+{
+"name": "compact40_112",
+"notation": "2L1-2R3-3L3-3R3-4L2-4R3-5L2-5R3-7L3-7R3-8R3-9L3-10L3-10R2-11L3-11R2-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 30,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 32.2
+}
+]
+},
+{
+"name": "compact40_113",
+"notation": "2L2-2R1-3L2-3R1-4L1-4R1-6L3-6R3-7L3-8R2-10L2-11L3-11R2-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 21,
+"distance": 19,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 22.8
+}
+]
+},
+{
+"name": "compact40_114",
+"notation": "1R3-2L3-2R2-3R1-4L1-4R3-5R3-6L3-7L2-7R1-8L2-9L2-9R1-10L1-10R3-11L1-11R2-12L3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 27,
+"distance": 24,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"collision": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 30.0
+}
+]
+},
+{
+"name": "compact40_115",
+"notation": "1R1-2L1-2R1-3R3-4L3-5L3-5R2-6R1-7L3-8L1-8R3-9L3-9R2-11L1-11R3-12L3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 21,
+"distance": 19,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 22.8
+}
+]
+},
+{
+"name": "compact40_116",
+"notation": "1R3-2L1-2R1-3L3-4L2-5R2-6L3-6R1-7R3-8L3-8R1-9R2-11L3-11R3-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 21,
+"distance": 19,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 22.8
+}
+]
+},
+{
+"name": "compact40_117",
+"notation": "1R1-2L1-2R2-3R3-4L2-4R3-5L3-5R3-6L1-7L3-7R3-8L3-9R2-10L3-10R3-11L1-11R1-12L1-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "compact40_118",
+"notation": "2L1-2R1-3L2-3R1-4L1-4R3-5R3-6R2-7L1-7R1-8R1-9R2-10L1-10R1-11L3-11R1-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 29,
+"distance": 21,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 31.1
+}
+]
+},
+{
+"name": "compact40_119",
+"notation": "1R3-2L2-2R1-3L2-3R3-4L1-4R3-5L1-5R1-6L1-7L3-8L2-8R1-9R1-10L3-11L1-11R1-12L1-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 35,
+"distance": 23,
+"closest": null,
+"blocked": 2,
+"blocked_exact": 2,
+"blocked_physical": 0,
+"causes": {
+"collision": 2
+},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 39.3
+}
+]
+},
+{
+"name": "compact40_120",
+"notation": "1R2-2L3-2R2-3R1-4L1-4R1-6L1-6R2-7R3-8L1-8R1-9L1-9R3-10L1-10R1-11R1-12R2",
+"attempts": [
+{
+"success": false,
+"steps": 200,
+"distance": 21,
+"closest": null,
+"blocked": 173,
+"blocked_exact": 173,
+"blocked_physical": 0,
+"causes": {
+"collision": 173
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 375.1
+},
+{
+"success": true,
+"steps": 34,
+"distance": 21,
+"closest": null,
+"blocked": 3,
+"blocked_exact": 3,
+"blocked_physical": 0,
+"causes": {
+"collision": 3
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 414.3
+},
+{
+"success": true,
+"steps": 36,
+"distance": 21,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 3,
+"sim_time": 452.7
+},
+{
+"success": true,
+"steps": 168,
+"distance": 21,
+"closest": null,
+"blocked": 33,
+"blocked_exact": 31,
+"blocked_physical": 2,
+"causes": {
+"collision": 29,
+"drift": 4
+},
+"rescues": 0,
+"through_blocked": 5,
+"sim_time": 656.1
+},
+{
+"success": true,
+"steps": 148,
+"distance": 21,
+"closest": null,
+"blocked": 15,
+"blocked_exact": 15,
+"blocked_physical": 0,
+"causes": {
+"collision": 12,
+"drift": 3
+},
+"rescues": 0,
+"through_blocked": 7,
+"sim_time": 822.4
+}
+]
+},
+{
+"name": "compact40_121",
+"notation": "1R3-2L2-2R3-3L3-3R1-4L1-4R3-5L1-5R3-6L3-6R2-8L1-9L2-9R3-10L3-11L3-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 21,
+"distance": 21,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 22.8
+}
+]
+},
+{
+"name": "compact40_122",
+"notation": "1R2-2L2-3L2-4L1-4R3-5L3-5R3-6R2-7L1-8L2-8R1-9L1-9R3-10R2-12L1",
+"attempts": [
+{
+"success": true,
+"steps": 29,
+"distance": 21,
+"closest": null,
+"blocked": 4,
+"blocked_exact": 1,
+"blocked_physical": 3,
+"causes": {
+"collision": 4
+},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 35.0
+}
+]
+},
+{
+"name": "compact40_123",
+"notation": "1R3-2L1-2R1-3L2-4L3-4R1-5L1-6L3-6R2-7L1-8L2-9L1-9R3-10L3-10R3-11R1-12L3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 23,
+"distance": 21,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 24.9
+}
+]
+},
+{
+"name": "compact40_124",
+"notation": "1R3-2L3-3L2-3R3-4L1-4R3-5L3-5R3-6L1-6R3-7L2-7R3-8R2-10L3-10R2-11L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 28,
+"distance": 21,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"collision": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 31.0
+}
+]
+},
+{
+"name": "compact40_125",
+"notation": "1R2-2R3-3L3-3R2-5R3-6L2-6R1-7L3-7R1-8L2-8R3-9L1-9R3-10L2-10R3-11L2-11R3-12L2-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 48,
+"distance": 26,
+"closest": null,
+"blocked": 4,
+"blocked_exact": 4,
+"blocked_physical": 0,
+"causes": {
+"collision": 3,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 53.8
+}
+]
+},
+{
+"name": "compact40_126",
+"notation": "1R1-2L1-2R1-3L1-3R2-4R3-5R2-6L3-7L3-8R3-9L3-9R1-10L1-10R3-11L3-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 29,
+"distance": 18,
+"closest": null,
+"blocked": 5,
+"blocked_exact": 5,
+"blocked_physical": 0,
+"causes": {
+"drift": 5
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 31.1
+}
+]
+},
+{
+"name": "compact40_127",
+"notation": "1R1-2L3-2R3-3L1-3R3-4R3-5L3-5R2-6R1-7L3-8R3-9L3-9R3-10L1-10R1-11L3-12L3",
+"attempts": [
+{
+"success": true,
+"steps": 21,
+"distance": 18,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"collision": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.8
+}
+]
+},
+{
+"name": "compact40_128",
+"notation": "1R3-2L2-2R3-3L3-3R1-4L1-5L1-5R3-6L3-6R2-7L3-8L3-9L3-9R3-10L2-11L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 20,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 21.8
+}
+]
+},
+{
+"name": "compact40_129",
+"notation": "1R2-2R2-3L1-3R1-4R1-5L1-6L1-6R1-7L2-8L3-8R3-9L1-10L3-10R2-11L1-11R3-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "compact40_130",
+"notation": "2L2-3L3-3R1-5L1-5R2-7L2-7R1-8L1-9R2-10R1-11L2",
+"attempts": [
+{
+"success": true,
+"steps": 23,
+"distance": 16,
+"closest": null,
+"blocked": 3,
+"blocked_exact": 3,
+"blocked_physical": 0,
+"causes": {
+"drift": 2,
+"settle": 1
+},
+"rescues": 1,
+"through_blocked": 1,
+"sim_time": 25.9
+}
+]
+},
+{
+"name": "compact40_131",
+"notation": "1R2-2L1-2R1-3L3-3R1-4L3-4R2-5L3-6L3-6R2-7L1-7R2-8R3-9L2-10L1-10R3-11R2-12L3",
+"attempts": [
+{
+"success": true,
+"steps": 27,
+"distance": 24,
+"closest": null,
+"blocked": 1,
+"blocked_exact": 1,
+"blocked_physical": 0,
+"causes": {
+"settle": 1
+},
+"rescues": 1,
+"through_blocked": 0,
+"sim_time": 30.1
+}
+]
+},
+{
+"name": "compact40_132",
+"notation": "1R2-2R3-4L1-4R2-5L3-6R1-7L1-7R2-8L1-8R3-9L2-10L3-10R2-12L3-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 23,
+"distance": 21,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 24.9
+}
+]
+},
+{
+"name": "compact40_133",
+"notation": "1R1-2L1-2R1-3L3-3R3-4L1-4R1-5L1-6L1-6R3-7L3-7R1-8R1-9L3-10L1-10R2-11L3-11R2-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 31,
+"distance": 22,
+"closest": null,
+"blocked": 3,
+"blocked_exact": 2,
+"blocked_physical": 1,
+"causes": {
+"collision": 2,
+"drift": 1
+},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 35.2
+}
+]
+},
+{
+"name": "compact40_134",
+"notation": "1R2-2L1-3L2-4L3-4R1-5L1-5R1-7L2-7R1-8L1-9R2-10L3-10R3-11R1-12L3-12R1",
+"attempts": [
+{
+"success": true,
+"steps": 30,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 1,
+"sim_time": 32.2
+}
+]
+},
+{
+"name": "compact40_135",
+"notation": "1R3-2L1-3L1-3R3-4R3-5L3-5R3-6R2-7L3-7R3-8L1-8R1-9L1-9R1-10L3-10R1-11L3-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "compact40_136",
+"notation": "1R3-2L2-2R3-3L1-3R2-4L1-4R2-5L1-5R1-6R2-7L3-7R3-8R3-9L1-10L1-10R1-12L2",
+"attempts": [
+{
+"success": true,
+"steps": 24,
+"distance": 22,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 25.9
+}
+]
+},
+{
+"name": "compact40_137",
+"notation": "2L3-2R3-4L3-4R3-5L3-5R2-6L3-6R1-8L2-8R3-9L3-9R1-10L2-10R3-11L1-12L1-12R3",
+"attempts": [
+{
+"success": true,
+"steps": 22,
+"distance": 20,
+"closest": null,
+"blocked": 0,
+"blocked_exact": 0,
+"blocked_physical": 0,
+"causes": {},
+"rescues": 0,
+"through_blocked": 0,
+"sim_time": 23.9
+}
+]
+},
+{
+"name": "compact40_138",
+"notation": "2L2-2R3-3L1-3R3-4L2-4R1-5L1-6L3-6R3-7L3-8R3-9L2-10L2-10R1-11L2-11R3-12R2",
+"attempts": [
+{
+"success": true,
+"steps": 27,
+"distance": 23,
+"closest": null,
+"blocked": 4,
+"blocked_exact": 4,
+"blocked_physical": 0,
+"causes": {
+"collision": 2,
+"settle": 1,
+"drift": 1
+},
+"rescues": 1,
+"through_blocked": 0,
+"sim_time": 32.9
+}
+]
+}
+]
