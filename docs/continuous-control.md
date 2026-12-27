@@ -204,7 +204,7 @@ Findings:
   the other joints bend by up to 0.098 rad (5.6°, the drift limit is 0.1 rad) and the wedges overlap by at most
   0.9 mm (median 0.2 mm) on 4 cm cells. The robot squeezes through by giving way in the other servos. A real
   robot with servo play of a few degrees might do the same; whether that is allowed is a question of the drift
-  limit (Q5).
+  limit (Q5, decided 2026-12-27: it stays at 0.1 rad for now).
 - The pose on the floor is not in the planner's observation, and it does not need it at 1.5 N m.
 
 ### 4.5 Browser replay (step 5)
@@ -276,7 +276,7 @@ Findings:
   measures which moves need learning at all and gives the baseline to beat.
 - **Q4: Edges.** With sharp edges `0,2,2,0` stays unreachable (Wolf, Cat). A real robot might have rounded edges
   or play; that is a separate decision and not needed for this draft.
-- **Q5: How much may the robot give way?** The robot completes about 5 % of the moves that the exact (rigid)
+- **Q5: How much may the robot give way?** Decided 2026-12-27: the drift limit stays at 0.1 rad for now. The robot completes about 5 % of the moves that the exact (rigid)
   geometry blocks. A tighter drift limit does not stop that: with 0.05 rad instead of 0.1 rad it still completes
   75 such moves in the evaluation (65 before), and reaches 139/142 shapes with the most likely move, 142/142 best
   of 5 (`sim/runs/robot/drift005`). The give comes from the soft servos (kp 30 N m/rad) together with the contact
