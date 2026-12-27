@@ -1,0 +1,262 @@
+[
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 29,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 30.114000000000004,
+  "end_dist": 0.05831466974881927,
+  "goal": [
+   -0.20618124382999373,
+   -0.45550992820433306
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 8,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 8.313999999999998,
+  "end_dist": 0.06735441979623255,
+  "goal": [
+   0.09257987063818637,
+   0.49135421800633466
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 11,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 11.415000000000001,
+  "end_dist": 0.06939839088845035,
+  "goal": [
+   0.2003835962434088,
+   0.45808996316941775
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 15,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 15.575999999999997,
+  "end_dist": 0.0783820955600518,
+  "goal": [
+   0.19016417099921248,
+   -0.46242576492684995
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 10,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 10.378,
+  "end_dist": 0.09605708532429776,
+  "goal": [
+   0.4431187662404782,
+   -0.23161554137301849
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 9,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 9.339,
+  "end_dist": 0.08638730446033643,
+  "goal": [
+   0.21219171018417773,
+   -0.4527412927148505
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 12,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 12.465,
+  "end_dist": 0.09921755169044648,
+  "goal": [
+   0.385041648947274,
+   -0.31897167362630213
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 8,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 8.308,
+  "end_dist": 0.05105302797983038,
+  "goal": [
+   0.015816533296951558,
+   0.4997497746617465
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 6,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 6.232,
+  "end_dist": 0.09214834386495617,
+  "goal": [
+   0.22486977201645122,
+   -0.4465798759833108
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 16,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 16.611,
+  "end_dist": 0.09749470561648144,
+  "goal": [
+   -0.026794205179786253,
+   -0.4992815544047101
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 7,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 7.264,
+  "end_dist": 0.06388867937354076,
+  "goal": [
+   -0.3424104676180057,
+   -0.3643556938839006
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 11,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 11.419,
+  "end_dist": 0.07512651381133671,
+  "goal": [
+   0.056714774316184095,
+   0.4967730209806731
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 14,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 14.540000000000001,
+  "end_dist": 0.0966679112737574,
+  "goal": [
+   0.15189220713420065,
+   -0.47637039938675985
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 22,
+  "blocked": 1,
+  "rescue": false,
+  "sim_s": 23.812,
+  "end_dist": 0.09840436128449907,
+  "goal": [
+   0.05781509759079041,
+   0.4966461662900131
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 87,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 90.43199999999997,
+  "end_dist": 0.0961446381726132,
+  "goal": [
+   0.2520721264964241,
+   0.43180973013998974
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 6,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 6.219,
+  "end_dist": 0.07035847139544196,
+  "goal": [
+   -0.43396566500737876,
+   -0.24834210596413875
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 35,
+  "blocked": 1,
+  "rescue": false,
+  "sim_s": 37.309,
+  "end_dist": 0.07239367262676112,
+  "goal": [
+   0.2004809440228392,
+   0.45804736772926796
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 13,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 13.500999999999998,
+  "end_dist": 0.09651303363112958,
+  "goal": [
+   -0.49179827404019644,
+   0.09019122823802689
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 17,
+  "blocked": 1,
+  "rescue": false,
+  "sim_s": 17.64,
+  "end_dist": 0.0701669832552438,
+  "goal": [
+   -0.0681379187334402,
+   -0.495335466154681
+  ]
+ },
+ {
+  "reached": true,
+  "waypoints_done": 1,
+  "moves": 13,
+  "blocked": 0,
+  "rescue": false,
+  "sim_s": 13.490000000000002,
+  "end_dist": 0.09922194797822874,
+  "goal": [
+   -0.3523651402276791,
+   -0.35473766074710483
+  ]
+ }
+]

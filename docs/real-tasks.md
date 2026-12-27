@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5 and 5b done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c and 8 done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -206,6 +206,52 @@ runs 3 times from the stick (`sim/runs/gaits/simultaneous.json`).
   a new path, but for locomotion they change the motion itself. Moving more joints together, or with a phase
   shift (a travelling wave along the body, as in real snake robots), is the obvious next step for speed.
 
+### 4.6 Learned, move by move
+
+`sim/rubiksnake/crawl_env.py` (`CrawlEnv`), `sim/train/ppo_crawl.py`, `sim/train/crawl_eval.py`. The robot starts
+folded as C at a random heading and has to bring its centre of mass within 10 cm of a goal. One action is one
+quarter turn, chosen after every move. A compactness rule masks every move that would put a cell more than 4.5
+cells (18 cm) from the centre of the shape, so the robot stays small; any shape within that is allowed, also 3D
+ones. Observation per joint: its angle, allowed and blocked moves, its position relative to the centre of mass
+and its hinge axis, both in the goal frame (x toward the goal, z up), and the distance to the goal. Reward: 10 ×
+progress in metres per move, −0.01 per move, −0.05 for a blocked move, +1 on arrival; an episode ends with −1
+when the robot loses its shape (a servo gives way). `CrawlPolicy` is the chain network of the shape planner
+(`ChainExtractor` with these inputs), trained with MaskablePPO, 1 core per robot simulation.
+
+| Run (`sim/runs/crawl/`) | Goals | Moves trained | Training success at the end |
+|---|---|---|---|
+| pilot | 30-60 cm | 100k (31 min) | 11 %, a fifth of the episodes end with a lost shape |
+| stick (no compactness rule, same setup, start straight) | 30-60 cm | 40k, stopped | 7 % |
+| c_near, from pilot | 15-30 cm | 60k | 81 % |
+| **c_mid, from c_near** | 25-50 cm | 80k (33 min) | 96-99 %, 16-18 moves per goal |
+
+Held-out evaluation of c_mid (fixed seed, goals 50 cm away; `eval_*.json`):
+
+| Test | Most likely move | Sampled moves | Macro controller (4.4) |
+|---|---|---|---|
+| open, 50 cm, C | 19/20, 13 moves, 13 s | 20/20, 17 moves, 18 s | C 12/20, 74 s |
+| 30 cm gap (waypoints in front of and behind the gap, then a goal 30 cm behind the wall) | 3/10 | 4/10 | stick 0/10; C 1/10 even at 40 cm |
+
+Findings:
+
+- **Far goals alone barely train; close goals first do.** The pilot hardly improved in 100k moves. From goals
+  15-30 cm the network learned in 60k moves, and then extended to 25-50 cm in another 80k. This is the same
+  lesson as the shape curriculum of stage 1.
+- **The learned controller is much faster than any macro**: about 3.8 cm/s with the most likely move, against
+  1.6 cm/s for the stick with macros and 0.7 cm/s for the C with macros. It found its own gait: it turns one
+  joint round and round (for example joint 13 by −90° eleven times in one run), so that half of the folded
+  snake swings over and the whole robot rolls. Wedge 0 moves at up to 0.5 m/s, which is what the servo speed
+  allows at that radius. In the recorded run 1 of 17 moves is one the exact geometry blocks (the robot squeezes
+  through, as in section 4.4 of `continuous-control.md`).
+- **It does not lose its shape any more**: no lost shape in 60 evaluation episodes, against a fifth of the
+  pilot's training episodes.
+- **The gap is the open part.** The network does not see the wall; it only follows waypoints, and it was never
+  trained to stop precisely (it was rewarded for arriving within 10 cm, the first waypoint needs 6 cm). Most
+  failures stop at the first or second waypoint. Training with walls in the observation (or distances to the
+  nearest obstacle per joint) and precise stops is the next step.
+- The stick, with the same setup and no compactness rule, learned no better than the C in 40k moves: the long
+  free chain has many more ways to fold up, and the curriculum would be needed there too.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -232,11 +278,13 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 5c ✓ | Two joints at once in the crawling macros (`gait_simultaneous.py`) | section 4.5: same macros 1.6× faster, but a different motion |
 | 6 | T3 push an object (a box on the floor) to a target, with the same macro idea | success rate, pushes per metre |
 | 7 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
-| 8 | T1 learned for compact shapes: single moves chosen from pose, face down and goal, PPO (cloud run) | C through a 30 cm gap; open-C ≥ 18/20 |
+| 8 ✓ | T1 learned for compact shapes: single moves chosen from pose and goal, PPO with a goal-distance curriculum | section 4.6: open 50 cm 19/20 at 3.8 cm/s; 30 cm gap 3-4/10 |
+| 8b | Gap: obstacles in the observation, precise stops, train on gaps | C through a 30 cm gap ≥ 8/10 |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2026-12-27 (Marcus): learned move-by-move control next (section 4.6).
 - 2026-12-27 (Marcus): shapes other than the stick next (section 4.4).
 - 2026-12-27 (Marcus): walls and obstacles next after the crawl baseline.
 - 2026-12-27 (Marcus): crawling first. A physical robot is the eventual goal, but for now the point is to
@@ -245,6 +293,6 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: a learned move-by-move controller for a compact shape (step 8), because section 4.4
-  shows that is where the macro table runs out, and the target is concrete (C through a 30 cm gap).
-  Alternative: T3, pushing a box, which works with the stick and the existing macros.
+- **Q1: Next?** Recommended: step 8b, teach the learned controller about obstacles (what it sees of walls, precise
+  stops, training on gaps), since it already crawls well in the open. Alternatives: the same curriculum for the
+  stick, or T3 (pushing a box) with the learned controller.
