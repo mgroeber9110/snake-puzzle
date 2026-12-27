@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-4 done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5 done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -91,38 +91,55 @@ other random macros to see whether the effect repeats (`sim/runs/gaits/macros.js
 
 ### 4.2 Scripted steering
 
-`sim/train/crawl_steer.py` puts the robot as a stick in the middle of a walled 2 × 2 m arena (`Physics.arena`,
-new) and gives it a goal point. The controller knows only the library (mean effect of the 107 repeatable
-macros) and the pose of the stick (centre of mass and heading). Before each macro it looks two macros ahead,
-runs the first macro of the best pair and then measures where it really is. A macro that fails halfway is
-undone move by move. Goals in random directions, reached when the centre of mass is within the tolerance.
+`sim/train/crawl_steer.py` puts the robot as a stick in the middle of a walled arena (`Physics.arena`, new;
+2 × 2 m unless stated) and gives it a goal point. The controller knows only the library (mean effect of the 107
+repeatable macros), the pose of the stick (centre of mass and heading) and a map of walls and boxes. Before
+each macro it looks two macros ahead and runs the first macro of the best pair; "best" is the predicted
+distance to the goal plus a penalty when the stick (a 0.7 m segment) would come closer than 5 cm to a wall or
+box. Then it measures where it really is. A macro that fails halfway is undone move by move. Reached means the
+centre of mass is within the tolerance of the goal.
 
-| Setting | Reached | Moves | Simulated time | Speed (straight line) |
+| Scenario (`--scenario`) | Reached | Moves | Simulated time | Speed (straight line) |
 |---|---|---|---|---|
-| goal 50 cm away, tolerance 10 cm | 20/20 | 33 | 34 s | 1.61 cm/s |
-| goal 80 cm away (up to 0.7 m from the centre), tolerance 10 cm | 20/20 | 51 | 53 s | 1.58 cm/s |
-| goal 50 cm, tolerance 5 cm | 20/20 | 42 | 44 s | 1.35 cm/s |
-| goal 50 cm, floor μ 0.3 | 20/20 | 36 | 37 s | 1.48 cm/s |
-| goal 50 cm, floor μ 1.0 | 20/20 | 36 | 37 s | 1.44 cm/s |
+| open: goal 50 cm away, tolerance 10 cm | 20/20 | 34 | 35 s | 1.60 cm/s |
+| open: goal 80 cm away | 20/20 | 49 | 51 s | 1.62 cm/s |
+| open: goal 50 cm, tolerance 5 cm | 20/20 | 44 | 46 s | 1.32 cm/s |
+| open: goal 50 cm, floor μ 0.3 | 20/20 | 35 | 37 s | 1.49 cm/s |
+| open: goal 50 cm, floor μ 1.0 | 20/20 | 36 | 37 s | 1.44 cm/s |
+| wall: goal 10 cm from a wall | 20/20 | 67 | 70 s | 1.47 cm/s |
+| corner: goal 10 cm from one wall, 40 cm from the other | 20/20 | 76 | 79 s | 1.39 cm/s |
+| box: 30 × 30 cm box, 30 cm high, halfway to a goal 1.4 m away (3 × 3 m arena) | 20/20 | 142 | 147 s | 1.01 cm/s |
 
-No macro failed in any of the 100 episodes, and the robot never touched a wall: the controller keeps the
-centre of mass 35 cm from the walls, and no goal lay closer than 30 cm to one. So the walls are in the model but
-not yet tested by contact.
+(`sim/runs/gaits/crawl_<scenario>*.json`.) No macro failed in any of the 160 episodes.
 
-`src/snake6.html` shows the run (choose "Crawl to a point (arena)"): goal ring, walls and the path of the
-centre, recorded with `--record ../src/replays/robot-crawl.json --record-episode 2`.
+### 4.3 Walls and obstacles
 
-**Consequence:** crawling to a point needs no learning. The open questions for T1 are now speed (the
-controller uses only whole macros, 4-8 moves, from the stick) and moving near walls and obstacles. A learned
-policy (old plan: goal and pose in the observation, reward for progress, PPO from the stage 5 weights, about
-2.5 hours in the cloud) is only worth it to beat 1.6 cm/s or for shapes other than the stick.
+- **Walls are no problem.** The robot ends up resting against the wall in 4 of 20 wall runs and 5 of 20 corner
+  runs, without a failed move. It rolls sideways, so it arrives parallel to the wall, and its centre of mass can
+  get within a few centimetres of it.
+- **Corners are limited by the stick itself.** A 0.7 m stick lying parallel to one wall keeps its centre 35 cm
+  from the other, so "into the corner" means 10 cm from one wall and about 40 cm from the other. Getting closer
+  needs another shape than the stick (for example folded in half), which the macro library does not have yet.
+- **A box needs a route.** With only the clearance penalty, the robot reached 0 of 20 goals behind the box: it
+  rolls up to the box and stays there (a local minimum). With waypoints (the shortest path over the corners of
+  the box grown by 30 cm, planned again before every macro) it reaches 20 of 20. A first version planned the
+  route only once and got stuck at the corner of the box once in 20 runs, pushing against it.
+- The detour costs speed: 1.0 cm/s along the straight line, against 1.6 in the open.
+
+`src/snake6.html` shows three runs: "Crawl to a point (arena)", "Crawl into a corner" and "Crawl around a box",
+with goal ring, walls, box and the path of the centre (`--record ../src/replays/robot-crawl-box.json`, 15 frames
+per second).
+
+**Consequence:** crawling to a point, also near walls and around a box, needs no learning. A learned policy
+(goal and pose in the observation, reward for progress, PPO from the stage 5 weights, about 2.5 hours in the
+cloud) is only worth it for speed (the controller uses only whole macros of 4-8 moves from the stick) or for
+shapes other than the stick.
 
 ## 5. Benchmark harness
 
-All tasks share one evaluation script (`sim/train/task_eval.py`, to be written) with a fixed seed set per task
-and the same report format as `planner_eval.md`: success rate, moves, simulated time, failed moves by cause,
-rescues. Each run can record frames for `src/snake6.html`, which needs only a goal marker and objects/obstacles
-drawn to show T1, T3 and T4.
+`crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
+simulated time, failed macros by cause, rescues, and a recorded run for `src/snake6.html` (goal, walls and boxes
+are drawn from the replay file). Object pushing (T3) can add a scenario there.
 
 ## 6. Hardware (optional, later)
 
@@ -139,7 +156,7 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 2 ✓ | T2 light: friction/mass/servo sweep on the gaits (`gait_robustness.py`) | section 3.1: speeds within about 15 %, no failed move |
 | 3 ✓ | T1 baseline: macro library and scripted steering in a walled arena (`gait_macros.py`, `crawl_steer.py`) | section 4: 20/20 goals at 50 and 80 cm, 1.6 cm/s |
 | 4 ✓ | snake6: goal marker, walls, trail; recorded crawl | section 4.2 |
-| 5 | Walls and obstacles: goals next to a wall, in a corner, behind a box; macros near a wall measured separately | success rate; whether the robot gets stuck at walls |
+| 5 ✓ | Walls and obstacles: goals next to a wall, in a corner, behind a box (`--scenario wall/corner/box`, `Physics.obstacles`) | section 4.3: 20/20 each; a box needs waypoints |
 | 6 | T3 push an object (a box on the floor) to a target, with the same macro idea | success rate, pushes per metre |
 | 7 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
 | 8 | T1 learned (only if speed matters): goal in the observation, PPO (cloud run) | faster than 1.6 cm/s, same success rate |
@@ -147,11 +164,13 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 8. Decisions
 
+- 2026-12-27 (Marcus): walls and obstacles next after the crawl baseline.
 - 2026-12-27 (Marcus): crawling first. A physical robot is the eventual goal, but for now the point is to
   experiment with the form factor: how easy it is to control and how to make it do things. The floor type does
   not matter much; the area should be bounded (hence the walled arena).
 
 ## 9. Open questions
 
-- **Q1: After crawling, object pushing (step 6) or obstacles (step 5) first?** Recommended: walls and obstacles,
-  because they are small and every later task happens in the same arena.
+- **Q1: Next after walls and obstacles?** Recommended: T3, push a box to a target, with the same macro idea
+  (it is the first task where the robot changes the world). Alternatives: other base shapes than the stick
+  (for corners and narrow passages), or a learned crawling policy for speed.

@@ -34,13 +34,15 @@
     <div id="canvas-container"></div>
     <div id="ui">
         <h1>Rubik's Snake robot</h1>
-        <p>The snake as a robot lying free on the floor: 4&nbsp;cm cells, 50&nbsp;g per wedge, servos with a stall torque of 1.5&nbsp;N&nbsp;m. The trained network picks the moves, MuJoCo simulates how the robot carries them out.</p>
+        <p>The snake as a robot lying free on the floor: 4&nbsp;cm cells, 50&nbsp;g per wedge, servos with a stall torque of 1.5&nbsp;N&nbsp;m. The trained network (shapes) or a scripted controller (crawling) picks the moves, MuJoCo simulates how the robot carries them out.</p>
         <label for="select">Recorded run</label>
         <select id="select">
             <option value="replays/robot-ball.json">Ball</option>
             <option value="replays/robot-cobra.json">Cobra</option>
             <option value="replays/robot-snowflake.json">Snowflake</option>
             <option value="replays/robot-crawl.json">Crawl to a point (arena)</option>
+            <option value="replays/robot-crawl-corner.json">Crawl into a corner</option>
+            <option value="replays/robot-crawl-box.json">Crawl around a box</option>
         </select>
         <label for="file">or a file from <code>train/robot_eval.py</code></label>
         <input type="file" id="file" accept=".json,application/json">
@@ -159,6 +161,13 @@
                     w.receiveShadow = true;
                     scenery.add(w);
                 }
+            }
+            for (const [x, y, hx, hy, h] of run.obstacles ?? []) {
+                const b = new THREE.Mesh(new THREE.BoxGeometry(2 * hx / c, 2 * hy / c, h / c),
+                    new THREE.MeshStandardMaterial({ color: 0xcc9933, roughness: 0.7 }));
+                b.position.set(x / c, y / c, h / c / 2);
+                b.castShadow = b.receiveShadow = true;
+                scenery.add(b);
             }
             if (run.goal) {
                 trail.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffcc44 }));

@@ -49,6 +49,7 @@ class Physics:
     free_base: bool = False        # wedge 0 gets a free joint instead of being fixed in the world
     arena: float = 0.0             # half side of a square walled area around the origin (0 = no walls)
     wall_height: float = 0.15
+    obstacles: tuple = ()          # boxes on the floor: (x, y, half x, half y, height) each, m
 
 
 def robot_physics(**overrides) -> Physics:
@@ -122,6 +123,11 @@ def build_mjcf(num_wedges: int = 24, physics: Physics | None = None) -> str:
             floor += (f'    <geom name="{name}" type="box" pos="{pos[0]:.6g} {pos[1]:.6g} {pos[2]:.6g}" '
                       f'size="{size[0]:.6g} {size[1]:.6g} {size[2]:.6g}" contype="0" conaffinity="8" condim="3" '
                       f'friction="{p.floor_friction} 0.005 0.0001" solref="{p.solref[0]} {p.solref[1]}" rgba="0.6 0.6 0.6 1"/>\n')
+    if p.floor:
+        for i, (x, y, hx, hy, h) in enumerate(p.obstacles):
+            floor += (f'    <geom name="box{i}" type="box" pos="{x:.6g} {y:.6g} {h / 2:.6g}" size="{hx:.6g} {hy:.6g} {h / 2:.6g}" '
+                      f'contype="0" conaffinity="8" condim="3" friction="{p.floor_friction} 0.005 0.0001" '
+                      f'solref="{p.solref[0]} {p.solref[1]}" rgba="0.8 0.6 0.2 1"/>\n')
     return f"""<mujoco model="rubiksnake">
   <option timestep="{p.timestep}" gravity="0 0 {-p.gravity}" integrator="implicitfast"/>
   <asset>

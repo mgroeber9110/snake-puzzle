@@ -10,7 +10,12 @@
   "macros": 7,
   "moves": 48,
   "failed_macros": 0,
-  "sim_s": 49.857000000000006
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 49.857,
+  "box": null
  },
  {
   "goal": [
@@ -23,7 +28,12 @@
   "macros": 5,
   "moves": 28,
   "failed_macros": 0,
-  "sim_s": 29.07200000000001
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 29.072000000000003,
+  "box": null
  },
  {
   "goal": [
@@ -36,7 +46,12 @@
   "macros": 6,
   "moves": 40,
   "failed_macros": 0,
-  "sim_s": 41.56100000000002
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 41.56100000000002,
+  "box": null
  },
  {
   "goal": [
@@ -49,7 +64,12 @@
   "macros": 4,
   "moves": 24,
   "failed_macros": 0,
-  "sim_s": 24.91500000000002
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 24.915000000000035,
+  "box": null
  },
  {
   "goal": [
@@ -62,7 +82,12 @@
   "macros": 6,
   "moves": 44,
   "failed_macros": 0,
-  "sim_s": 45.724999999999966
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 45.724999999999966,
+  "box": null
  },
  {
   "goal": [
@@ -75,7 +100,12 @@
   "macros": 4,
   "moves": 24,
   "failed_macros": 0,
-  "sim_s": 24.94399999999993
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 24.94399999999993,
+  "box": null
  },
  {
   "goal": [
@@ -88,7 +118,12 @@
   "macros": 5,
   "moves": 36,
   "failed_macros": 0,
-  "sim_s": 37.377999999999986
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 37.377999999999986,
+  "box": null
  },
  {
   "goal": [
@@ -101,7 +136,12 @@
   "macros": 3,
   "moves": 20,
   "failed_macros": 0,
-  "sim_s": 20.779999999999973
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 20.779999999999973,
+  "box": null
  },
  {
   "goal": [
@@ -114,7 +154,12 @@
   "macros": 5,
   "moves": 36,
   "failed_macros": 0,
-  "sim_s": 37.382000000000005
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 37.382000000000005,
+  "box": null
  },
  {
   "goal": [
@@ -127,7 +172,12 @@
   "macros": 4,
   "moves": 32,
   "failed_macros": 0,
-  "sim_s": 33.25500000000005
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 33.25500000000005,
+  "box": null
  },
  {
   "goal": [
@@ -140,7 +190,12 @@
   "macros": 4,
   "moves": 32,
   "failed_macros": 0,
-  "sim_s": 33.25900000000013
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 33.25900000000013,
+  "box": null
  },
  {
   "goal": [
@@ -153,7 +208,12 @@
   "macros": 3,
   "moves": 24,
   "failed_macros": 0,
-  "sim_s": 24.926999999999964
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 24.926999999999964,
+  "box": null
  },
  {
   "goal": [
@@ -166,7 +226,12 @@
   "macros": 7,
   "moves": 52,
   "failed_macros": 0,
-  "sim_s": 54.053
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 54.053,
+  "box": null
  },
  {
   "goal": [
@@ -179,7 +244,12 @@
   "macros": 5,
   "moves": 36,
   "failed_macros": 0,
-  "sim_s": 37.37800000000027
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 37.378000000000156,
+  "box": null
  },
  {
   "goal": [
@@ -192,7 +262,12 @@
   "macros": 7,
   "moves": 52,
   "failed_macros": 0,
-  "sim_s": 54.01599999999996
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 54.01599999999996,
+  "box": null
  },
  {
   "goal": [
@@ -205,7 +280,12 @@
   "macros": 5,
   "moves": 32,
   "failed_macros": 0,
-  "sim_s": 33.22199999999998
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 33.22199999999998,
+  "box": null
  },
  {
   "goal": [
@@ -218,7 +298,12 @@
   "macros": 4,
   "moves": 32,
   "failed_macros": 0,
-  "sim_s": 33.22799999999984
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 33.22799999999984,
+  "box": null
  },
  {
   "goal": [
@@ -231,7 +316,12 @@
   "macros": 3,
   "moves": 20,
   "failed_macros": 0,
-  "sim_s": 20.787000000000035
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 20.787000000000035,
+  "box": null
  },
  {
   "goal": [
@@ -239,12 +329,17 @@
    0.6507113155129812
   ],
   "start_dist": 0.5,
-  "end_dist": 0.09787154529593396,
+  "end_dist": 0.07337713946106618,
   "reached": true,
-  "macros": 8,
-  "moves": 60,
+  "macros": 7,
+  "moves": 48,
   "failed_macros": 0,
-  "sim_s": 62.32700000000011
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 49.86999999999966,
+  "box": null
  },
  {
   "goal": [
@@ -252,11 +347,16 @@
    0.6704453459536498
   ],
   "start_dist": 0.5,
-  "end_dist": 0.06828603746179307,
+  "end_dist": 0.05061887184813268,
   "reached": true,
   "macros": 7,
-  "moves": 44,
+  "moves": 48,
   "failed_macros": 0,
-  "sim_s": 45.7180000000003
+  "causes": {},
+  "rescues": 0,
+  "touching_after": 0,
+  "waypoints": 1,
+  "sim_s": 49.899000000000115,
+  "box": null
  }
 ]
