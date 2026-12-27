@@ -1,0 +1,402 @@
+[
+ {
+  "goal": [
+   -0.49862134881127546,
+   0.0816007853058028
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.23078849816785146,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 186.94100000000017,
+  "boxes": [],
+  "moves": 172,
+  "macros": 30,
+  "failed": 6,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.475976398221805,
+   -0.03441702248049407
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.2059154512009079,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 190.17300000000012,
+  "boxes": [],
+  "moves": 176,
+  "macros": 30,
+  "failed": 2,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.3085353762415533,
+   0.5121592107950073
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.4414146276588107,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 205.47000000000023,
+  "boxes": [],
+  "moves": 191,
+  "macros": 30,
+  "failed": 5,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.4742000288073015,
+   -0.03983273702119007
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.08974439252399342,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 53.90599999999997,
+  "boxes": [],
+  "moves": 45,
+  "macros": 8,
+  "failed": 1,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.18939960454731816,
+   0.5814448146067951
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.07782608642298687,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 84.153,
+  "boxes": [],
+  "moves": 74,
+  "macros": 12,
+  "failed": 2,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.44309176910081055,
+   0.35037255813105056
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.07065137603569058,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 114.33800000000004,
+  "boxes": [],
+  "moves": 103,
+  "macros": 16,
+  "failed": 3,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.23452720531150073,
+   -0.32287926101050646
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.09912858000043354,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 31.146,
+  "boxes": [],
+  "moves": 24,
+  "macros": 5,
+  "failed": 0,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.420810490283111,
+   0.38873968908552414
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.16929469033748826,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 191.32000000000005,
+  "boxes": [],
+  "moves": 178,
+  "macros": 30,
+  "failed": 4,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.4759211583466917,
+   -0.03458862786063417
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.07985065886253706,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 121.53299999999999,
+  "boxes": [],
+  "moves": 110,
+  "macros": 20,
+  "failed": 2,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.4925227001965357,
+   0.2048528626965157
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.07893355843800995,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 31.134999999999998,
+  "boxes": [],
+  "moves": 24,
+  "macros": 4,
+  "failed": 0,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.0110358601675156,
+   -0.38117282085049514
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.05520493208972431,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 63.359999999999985,
+  "boxes": [],
+  "moves": 55,
+  "macros": 11,
+  "failed": 1,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.48570919015488967,
+   1.846412891687299e-05
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.07537157498094643,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 88.36499999999997,
+  "boxes": [],
+  "moves": 79,
+  "macros": 16,
+  "failed": 1,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.24013791106516358,
+   0.5572641314773206
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.048613809136843364,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 84.11699999999999,
+  "boxes": [],
+  "moves": 74,
+  "macros": 13,
+  "failed": 2,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.11955767277533796,
+   -0.36679021071740947
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.03198399851068435,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 26.985000000000003,
+  "boxes": [],
+  "moves": 20,
+  "macros": 4,
+  "failed": 0,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.1640223410126681,
+   0.5910364779371288
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.08252427696254322,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 67.52299999999997,
+  "boxes": [],
+  "moves": 58,
+  "macros": 9,
+  "failed": 2,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.47880891319082425,
+   0.2627262915050935
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.4542366782218682,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 243.31800000000038,
+  "boxes": [],
+  "moves": 228,
+  "macros": 30,
+  "failed": 2,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.33290820715807434,
+   0.4917631787485371
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.6194299419860799,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 193.0020000000001,
+  "boxes": [],
+  "moves": 179,
+  "macros": 30,
+  "failed": 5,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.4101791403507614,
+   0.4046303167391954
+  ],
+  "reached": true,
+  "stages": 1,
+  "stages_done": 1,
+  "end_dist": 0.08874647356344981,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 118.44199999999998,
+  "boxes": [],
+  "moves": 107,
+  "macros": 17,
+  "failed": 3,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   0.14414921881714668,
+   0.5974756767688209
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.4730057325196658,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 230.76300000000023,
+  "boxes": [],
+  "moves": 215,
+  "macros": 30,
+  "failed": 3,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ },
+ {
+  "goal": [
+   -0.038644920422529004,
+   0.6172097072094894
+  ],
+  "reached": false,
+  "stages": 1,
+  "stages_done": 0,
+  "end_dist": 0.7233885186129673,
+  "end_shape": "3L2-6R2-9L2",
+  "sim_s": 214.20400000000012,
+  "boxes": [],
+  "moves": 200,
+  "macros": 30,
+  "failed": 2,
+  "rescues": 0,
+  "touching": 0,
+  "fold_moves": 6,
+  "fold_failed": 0
+ }
+]

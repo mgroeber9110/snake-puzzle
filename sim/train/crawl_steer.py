@@ -104,10 +104,35 @@ def waypoints(start, goal, boxes, grow):
     return path[::-1]
 
 
+def points_clearance(p, pts, rects, half_wedge=0.02):
+    """Clearance of a footprint (wedge centres `pts` in the robot frame, (n, 2)) at pose p."""
+    x, y, h = p
+    c, s = math.cos(h), math.sin(h)
+    best = math.inf
+    for u, v in pts:
+        px, py = x + c * u - s * v, y + s * u + c * v
+        for r in rects:
+            best = min(best, rect_dist(px, py, r))
+    return best - half_wedge
+
+
 class Steering:
-    def __init__(self, lib, arena: float, boxes=(), clearance: float = 0.05, top: int = 40):
+    """footprint None: the stick (a segment of 2 HALF_STICK); otherwise wedge centres in the robot frame."""
+
+    def __init__(self, lib, arena: float, boxes=(), clearance: float = 0.05, top: int = 40, footprint=None,
+                 max_spread: float | None = None):
         self.lib = lib
+        self.footprint = footprint
         self.eff = [tuple(m["mean"]) for m in lib]
+        # per face down (base shapes, gait_macros.py records it): effect and the face down afterwards
+        self.sided = all("sides" in m for m in lib) and max_spread is not None
+        self.side_eff = {1: {}, -1: {}}
+        if self.sided:
+            for i, m in enumerate(lib):
+                for key, v in m["sides"].items():
+                    sd = int(key)
+                    if v["n"] >= 2 and v["spread_m"] <= max_spread:
+                        self.side_eff[sd][i] = (tuple(v["mean"]), -sd if v["flip"] > 0.5 else sd)
         a, w = arena, WALL
         walls = [(a, -a - w, a + w, a + w), (-a - w, -a - w, -a, a + w), (-a - w, a, a + w, a + w), (-a - w, -a - w, a + w, -a)]
         self.boxes = list(boxes)
@@ -115,17 +140,32 @@ class Steering:
         self.clearance = clearance
         self.top = top
 
+    def observe(self, i, side, effect, new_side, rate: float = 0.5):
+        """Blend what macro i really did (in the frame at its start) into its estimate for this face down."""
+        if not self.sided:
+            return
+        old = self.side_eff[side].get(i, (effect, new_side))[0]
+        self.side_eff[side][i] = (tuple((1 - rate) * o + rate * e for o, e in zip(old, effect)), new_side)
+
+    def options(self, side):
+        """(macro index, effect, face down afterwards) usable with this face down."""
+        if not self.sided:
+            return [(i, e, side) for i, e in enumerate(self.eff)]
+        return [(i, e, nxt) for i, (e, nxt) in self.side_eff[side].items()]
+
     def cost(self, p, goal):
         d = math.hypot(p[0] - goal[0], p[1] - goal[1])
-        c = segment_clearance(p, self.rects)
+        c = segment_clearance(p, self.rects) if self.footprint is None else points_clearance(p, self.footprint, self.rects)
         return d + (3.0 * (self.clearance - c) if c < self.clearance else 0.0)
 
-    def choose(self, pose, goal, banned=()):
-        first = sorted(((self.cost(predict(pose, e), goal), i) for i, e in enumerate(self.eff) if i not in banned))
+    def choose(self, pose, goal, banned=(), side: int = 1):
+        opts = [o for o in self.options(side) if o[0] not in banned] or self.options(side)
+        first = sorted(((self.cost(predict(pose, e), goal), i, e, nxt) for i, e, nxt in opts))
         best = None
-        for _, i in first[: self.top]:
-            p1 = predict(pose, self.eff[i])
-            c = min(self.cost(p1, goal), min(self.cost(predict(p1, e), goal) for e in self.eff))
+        second = {sd: self.options(sd) for sd in (1, -1)}
+        for _, i, e, nxt in first[: self.top]:
+            p1 = predict(pose, e)
+            c = min([self.cost(p1, goal)] + [self.cost(predict(p1, e2), goal) for _, e2, _ in second[nxt]])
             per_move = c + 0.002 * self.lib[i]["moves"]
             if best is None or per_move < best[0]:
                 best = (per_move, i)

@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5 done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5 and 5b done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -117,9 +117,9 @@ centre of mass is within the tolerance of the goal.
 - **Walls are no problem.** The robot ends up resting against the wall in 4 of 20 wall runs and 5 of 20 corner
   runs, without a failed move. It rolls sideways, so it arrives parallel to the wall, and its centre of mass can
   get within a few centimetres of it.
-- **Corners are limited by the stick itself.** A 0.7 m stick lying parallel to one wall keeps its centre 35 cm
-  from the other, so "into the corner" means 10 cm from one wall and about 40 cm from the other. Getting closer
-  needs another shape than the stick (for example folded in half), which the macro library does not have yet.
+- **Corners are limited by the stick itself.** A 0.7 m stick keeps its centre at least 25 cm from both walls
+  of a corner (lying diagonally), so the corner test used goals 10 cm from one wall and 40 cm from the other.
+  Getting closer needs another shape than the stick (section 4.4).
 - **A box needs a route.** With only the clearance penalty, the robot reached 0 of 20 goals behind the box: it
   rolls up to the box and stays there (a local minimum). With waypoints (the shortest path over the corners of
   the box grown by 30 cm, planned again before every macro) it reaches 20 of 20. A first version planned the
@@ -134,6 +134,56 @@ per second).
 (goal and pose in the observation, reward for progress, PPO from the stage 5 weights, about 2.5 hours in the
 cloud) is only worth it for speed (the controller uses only whole macros of 4-8 moves from the stick) or for
 shapes other than the stick.
+
+### 4.4 Other base shapes than the stick
+
+`sim/train/crawl_shapes.py`. Three flat shapes a few half turns from the stick, all reached from the stick on
+the robot (folding where it lies) and lying flat on the floor:
+
+| Base | Notation | Folding moves | Size on the floor | Closest centre of mass to both walls of a corner |
+|---|---|---|---|---|
+| stick | | 0 | 70 × 4 cm | 25 cm |
+| L | 7L2 | 2 | 42 × 30 cm | 18 cm |
+| U | 5R2-8L2 | 4 | 27 × 19 cm | 10 cm |
+| C | 3L2-6R2-9L2 | 6 | 23 × 19 cm | 9 cm |
+
+Each base gets its own macro library (`gait_macros.py --base`, `sim/runs/gaits/macros_<notation>.json`): 131
+(L), 85 (U) and 64 (C) of 166 candidate macros get back to the base shape. Their effect repeats much less well
+than the stick's: median spread 13-15 cm against 5.4 cm. About 40 % of the macros turn the flat shape over, and
+seen from above a turned-over shape is mirrored, so the library is measured separately for each face down
+(`side()`); per face down the median spread is 4-8 cm, the 90th percentile still 17-21 cm. The controller uses
+the true footprint of the shape (wedge centres) for the clearance check, and drops a macro for the rest of a
+stage once it has failed.
+
+| Scenario | Reached | Time | Notes |
+|---|---|---|---|
+| open, L: fold, then 50 cm | 20/20 | 39 s | as good as the stick |
+| open, U | 18/20 | 48 s | 2 runs do not arrive within 30 macros |
+| open, C | 12/20 | 74 s | 46 failed macros in 20 runs: macros that worked in the library fail once the shape has moved |
+| corner, goal 15 cm from both walls: stick to 60 cm from the corner, fold into U, crawl in | 15/20 | 121 s | all 5 failures in the same corner |
+| same goal, stick only | 0/20 | | closest 18 cm, as the geometry says |
+| gap of 40 cm in a wall across the arena, stick only | 7/10 | 162 s | the stick folds partly during its macros and gets through |
+| gap of 30 cm, stick only | 0/10 | | |
+| gap of 40 cm: stick to the gap, fold into C, through, unfold, on to the goal | 1/10 | 289 s | most runs do not even reach the gap in C |
+
+(`sim/runs/gaits/shapes_*.json`; replays "Into a corner, folded into a U" and "Through a 40 cm gap (stick)" in
+`src/snake6.html`.) Blending what each macro really did into its estimate as the robot goes (`--adapt`) did not
+help: U 19/20, C 13/20, corner 8/20.
+
+Findings:
+
+- **Compact shapes do what the stick cannot**: the U gets its centre within 10 cm of a corner's walls (15/20),
+  where the stick stops at 18 cm. Folding and unfolding on the floor never failed.
+- **But they are much harder to steer with macros.** The stick rolls like a log: the same macro does nearly the
+  same thing every time. A compact shape tumbles: it turns over, slides and pivots, and the same 4-8 moves give
+  results that differ by 10-20 cm. A controller that plans whole macros ahead from a table cannot steer that
+  precisely, and the C does not reach the gap reliably.
+- The stick is also less limited than expected: it squeezes through 40 cm gaps (it bends during its macros),
+  only 30 cm stops it.
+
+**Consequence:** for compact shapes the controller needs feedback after every move, not after every 4-8 moves.
+That is where a learned policy (moves chosen one at a time from the pose, the face down and the goal) has a
+real job, unlike for the stick.
 
 ## 5. Benchmark harness
 
@@ -157,13 +207,15 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 3 ✓ | T1 baseline: macro library and scripted steering in a walled arena (`gait_macros.py`, `crawl_steer.py`) | section 4: 20/20 goals at 50 and 80 cm, 1.6 cm/s |
 | 4 ✓ | snake6: goal marker, walls, trail; recorded crawl | section 4.2 |
 | 5 ✓ | Walls and obstacles: goals next to a wall, in a corner, behind a box (`--scenario wall/corner/box`, `Physics.obstacles`) | section 4.3: 20/20 each; a box needs waypoints |
+| 5b ✓ | Other base shapes (L, U, C), folding on the floor, corner and gap tests (`crawl_shapes.py`) | section 4.4: U into a corner 15/20 (stick 0/20); compact shapes hard to steer with macros |
 | 6 | T3 push an object (a box on the floor) to a target, with the same macro idea | success rate, pushes per metre |
 | 7 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
-| 8 | T1 learned (only if speed matters): goal in the observation, PPO (cloud run) | faster than 1.6 cm/s, same success rate |
+| 8 | T1 learned for compact shapes: single moves chosen from pose, face down and goal, PPO (cloud run) | C through a 30 cm gap; open-C ≥ 18/20 |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2026-12-27 (Marcus): shapes other than the stick next (section 4.4).
 - 2026-12-27 (Marcus): walls and obstacles next after the crawl baseline.
 - 2026-12-27 (Marcus): crawling first. A physical robot is the eventual goal, but for now the point is to
   experiment with the form factor: how easy it is to control and how to make it do things. The floor type does
@@ -171,6 +223,6 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next after walls and obstacles?** Recommended: T3, push a box to a target, with the same macro idea
-  (it is the first task where the robot changes the world). Alternatives: other base shapes than the stick
-  (for corners and narrow passages), or a learned crawling policy for speed.
+- **Q1: Next?** Recommended: a learned move-by-move controller for a compact shape (step 8), because section 4.4
+  shows that is where the macro table runs out, and the target is concrete (C through a 30 cm gap).
+  Alternative: T3, pushing a box, which works with the stick and the existing macros.
