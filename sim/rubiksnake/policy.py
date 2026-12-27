@@ -75,3 +75,30 @@ class ChainPolicy(MaskableMultiInputActorCriticPolicy):
         super()._build(lr_schedule)
         self.action_net = PerJointHead(self._channels)
         self.optimizer = self.optimizer_class(self.parameters(), lr=lr_schedule(1), **self.optimizer_kwargs)
+
+
+class CrawlExtractor(BaseFeaturesExtractor):
+    """ChainExtractor for CrawlEnv: per joint the angle (one-hot), its two allowed and blocked flags, its
+    position and hinge axis in the goal frame (6 floats), and the distance to the goal (broadcast)."""
+
+    def __init__(self, observation_space: gym.spaces.Dict, channels: int = 64,
+                 dilations=(1, 2, 4, 8, 1, 2, 4, 8)):
+        self.num_joints = len(observation_space["angles"].nvec)
+        super().__init__(observation_space, features_dim=self.num_joints * channels)
+        self.inp = nn.Conv1d(4 + 2 + 2 + 6 + 1, channels, 1)
+        self.blocks = nn.Sequential(*[_Block(channels, d) for d in dilations])
+        self.channels = channels
+
+    def forward(self, obs):
+        b, n = obs["action_mask"].shape[0], self.num_joints
+        goal = obs["goal"].view(b, 1, 1).expand(b, n, 1)
+        x = torch.cat([obs["angles"].view(b, n, 4), obs["action_mask"].view(b, n, 2), obs["blocked"].view(b, n, 2),
+                       obs["geo"].view(b, n, 6), goal], dim=2).transpose(1, 2)
+        x = torch.relu(self.blocks(self.inp(x)))
+        return x.transpose(1, 2).reshape(b, n * self.channels)
+
+
+class CrawlPolicy(ChainPolicy):
+    def __init__(self, *args, channels: int = 64, **kwargs):
+        kwargs.setdefault("features_extractor_class", CrawlExtractor)
+        super().__init__(*args, channels=channels, **kwargs)
