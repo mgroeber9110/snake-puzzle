@@ -185,6 +185,27 @@ Findings:
 That is where a learned policy (moves chosen one at a time from the pose, the face down and the goal) has a
 real job, unlike for the stick.
 
+### 4.5 Two joints at once
+
+`sim/train/gait_simultaneous.py` runs each two-joint macro of the stick library (106) in two ways: one joint
+after the other as before (8 moves), and both servo targets ramping together (4 double moves). Each version
+runs 3 times from the stick (`sim/runs/gaits/simultaneous.json`).
+
+| | Every run works | Distance (median) | Time (median) | Speed median / best | Spread over runs |
+|---|---|---|---|---|---|
+| one after the other | 106/106 | 6.6 cm | 8.3 s | 0.79 / 2.47 cm/s | 5.5 cm |
+| together | 106/106 | 5.2 cm | 4.2 s | 1.25 / 4.84 cm/s | 4.6 cm |
+
+- **Together is about 1.6 times faster per macro and up to twice as fast at the best**: half the time for about
+  0.9 of the distance. No macro that worked one after the other failed when done together, or the other way round.
+- **It is a different movement, not the same one faster.** The direction of travel differs by 24° in the
+  median and by more than 140° for one macro in ten. So simultaneous macros need their own library; the old one
+  cannot be reused.
+- It does not make the motion less predictable (spread 4.6 cm against 5.5 cm).
+- This fits section 5 of `docs/continuous-control.md`: for reaching shapes two joints at once almost never open
+  a new path, but for locomotion they change the motion itself. Moving more joints together, or with a phase
+  shift (a travelling wave along the body, as in real snake robots), is the obvious next step for speed.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -208,6 +229,7 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 4 ✓ | snake6: goal marker, walls, trail; recorded crawl | section 4.2 |
 | 5 ✓ | Walls and obstacles: goals next to a wall, in a corner, behind a box (`--scenario wall/corner/box`, `Physics.obstacles`) | section 4.3: 20/20 each; a box needs waypoints |
 | 5b ✓ | Other base shapes (L, U, C), folding on the floor, corner and gap tests (`crawl_shapes.py`) | section 4.4: U into a corner 15/20 (stick 0/20); compact shapes hard to steer with macros |
+| 5c ✓ | Two joints at once in the crawling macros (`gait_simultaneous.py`) | section 4.5: same macros 1.6× faster, but a different motion |
 | 6 | T3 push an object (a box on the floor) to a target, with the same macro idea | success rate, pushes per metre |
 | 7 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
 | 8 | T1 learned for compact shapes: single moves chosen from pose, face down and goal, PPO (cloud run) | C through a 30 cm gap; open-C ≥ 18/20 |
