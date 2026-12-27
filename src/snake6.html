@@ -40,6 +40,7 @@
             <option value="replays/robot-ball.json">Ball</option>
             <option value="replays/robot-cobra.json">Cobra</option>
             <option value="replays/robot-snowflake.json">Snowflake</option>
+            <option value="replays/robot-crawl.json">Crawl to a point (arena)</option>
         </select>
         <label for="file">or a file from <code>train/robot_eval.py</code></label>
         <input type="file" id="file" accept=".json,application/json">
@@ -128,6 +129,54 @@
         grid.position.z = 0.005;
         world.add(grid);
 
+        // Task scenery (crawl runs): goal marker, walls of the arena, trail of the centre of mass. Cell units.
+        const scenery = new THREE.Group();
+        world.add(scenery);
+        const trail = { line: null, points: [] };
+        function buildScenery(run) {
+            scenery.clear();
+            trail.points = [];
+            trail.line = null;
+            const c = run.physics?.cell ?? 0.04;
+            if (run.goal) {
+                const r = (run.goal_tolerance ?? 0.1) / c;
+                const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.85, r, 48),
+                    new THREE.MeshBasicMaterial({ color: 0x44dd66, side: THREE.DoubleSide }));
+                ring.position.set(run.goal[0] / c, run.goal[1] / c, 0.02);
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x44dd66 }));
+                pole.rotation.x = Math.PI / 2;
+                pole.position.set(run.goal[0] / c, run.goal[1] / c, 2);
+                scenery.add(ring, pole);
+            }
+            if (run.arena) {
+                const a = run.arena / c, h = 0.15 / c, t = 0.02 / c;
+                const mat = new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 0.8, transparent: true, opacity: 0.6 });
+                for (const [x, y, sx, sy] of [[a + t, 0, 2 * t, 2 * a + 4 * t], [-a - t, 0, 2 * t, 2 * a + 4 * t],
+                                              [0, a + t, 2 * a + 4 * t, 2 * t], [0, -a - t, 2 * a + 4 * t, 2 * t]]) {
+                    const w = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, h), mat);
+                    w.position.set(x, y, h / 2);
+                    w.receiveShadow = true;
+                    scenery.add(w);
+                }
+            }
+            if (run.goal) {
+                trail.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffcc44 }));
+                scenery.add(trail.line);
+            }
+        }
+        function updateTrail(t) {
+            if (!trail.line) return;
+            // centre of the wedges, sampled every 0.5 s up to time t
+            const fr = state.run.frames, pts = [];
+            const saved = state.centre.clone();
+            for (let s = 0; s <= t; s += 0.5) { pose(lerpFrames(s)); pts.push(new THREE.Vector3(state.centre.x, state.centre.y, 0.05)); }
+            pose(lerpFrames(t));
+            pts.push(new THREE.Vector3(state.centre.x, state.centre.y, 0.05));
+            trail.line.geometry.setFromPoints(pts);
+            state.centre.copy(saved);
+        }
+
         const geo = wedgeGeometry();
         geo.computeVertexNormals();
         const mats = [
@@ -205,7 +254,7 @@
             const total = run.frames[run.frames.length - 1][0];
             const finished = state.t >= total;
             const meta = run.meta || {};
-            let html = `<b>${meta.target_name ?? 'run'}</b> · network ${meta.policy ?? '?'}<br>` +
+            let html = `<b>${meta.target_name ?? 'run'}</b> · ${meta.task === 'crawl_to_point' ? 'controller' : 'network'} ${meta.policy ?? '?'}<br>` +
                 `time ${state.t.toFixed(1)} s of ${total.toFixed(1)} s<br>` +
                 `moves tried ${ev.length} of ${run.tried ? run.tried.length : '?'}: ` +
                 `<span class="ok">${done} done</span>` + (failed ? `, <span class="bad">${failed} failed</span>` : '') + '<br>';
@@ -213,6 +262,11 @@
                 (last.done ? '<span class="ok">done</span>' : `<span class="bad">${last.cause}</span>`) + '<br>';
             const resets = state.run.frames.filter((f) => f[4] && f[4].reset && f[0] > 0.01 && f[0] <= state.t).length;
             if (resets) html += `<span class="warn">put down afresh ${resets}×</span><br>`;
+            if (run.goal) {
+                const c = run.physics?.cell ?? 0.04;
+                const d = Math.hypot(state.centre.x * c - run.goal[0], state.centre.y * c - run.goal[1]);
+                html += `distance to goal ${(100 * d).toFixed(0)} cm (wedge centre)<br>`;
+            }
             if (finished) html += meta.success ? '<span class="ok">Target reached.</span>' : '<span class="bad">Target not reached.</span>';
             html += `<br><span class="small" style="display:inline">shape now: ${toNotation(quarterTurns(frame[3])) || '(stick)'}</span>`;
             document.getElementById('info').innerHTML = html;
@@ -233,6 +287,7 @@
             if (!run.frames || !run.frames.length) throw new Error('no frames: record with train/robot_eval.py');
             state.run = run;
             state.cell = run.physics?.cell ?? 0.04;
+            buildScenery(run);
             state.t = 0;
             state.lastEvent = -2;
             state.playing = true;
@@ -313,6 +368,7 @@
             if (state.run) {
                 const total = state.run.frames[state.run.frames.length - 1][0];
                 if (state.playing) state.t = Math.min(total, state.t + dt * state.speed);
+                if (trail.line && Math.floor(state.t * 2) !== trail.last) { trail.last = Math.floor(state.t * 2); updateTrail(state.t); }
                 pose(lerpFrames(state.t));
                 world.updateMatrixWorld();
                 if (document.getElementById('follow').checked) {

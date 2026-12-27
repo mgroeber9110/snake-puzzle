@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft for discussion (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-4 done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -25,7 +25,7 @@ are in simulation; section 6 says what a small hardware test would add.
 | T7 | **Carry an object**: enclose it (a Ball-like cage) and move with it | T1 + T3 together | as T1 and T3 | large |
 
 T1 is the most natural first task: it is the classic job of a modular snake robot, it uses only what exists,
-and section 3 shows it is possible in the current model. T2 should run alongside every other task, because each
+and section 3 shows it is possible in the current model; section 4 shows a scripted controller already does it. T2 should run alongside every other task, because each
 result is only as good as the model behind it. T5 is cheap and shows the torque limits that will matter for T4.
 
 ## 3. First measurement: the robot can crawl
@@ -50,34 +50,72 @@ Findings:
 - **The paths curve.** Over 20 cycles the speed falls to about half of the short run, because the snake turns
   as it goes. Steering is therefore part of T1, not an extra: a goal-directed policy has to mix cycles that
   turn left and right.
-- **Caveat: the friction model.** The floor has isotropic Coulomb friction (μ 0.5, `condim 3`) and soft
-  contacts. Crawling relies on rolling and on uneven load, which depend on these values. T2 has to check that
-  the gaits survive μ 0.3-0.8 and stiffer contacts before we trust the speeds.
+- **The crawl is rolling, not sliding.** The best cycles move the stick mostly sideways (across its long axis),
+  and the result hardly depends on the floor (next table). That makes it a property of the shape changes
+  themselves, not of a lucky friction value.
 
-## 4. T1 in more detail: crawl to a point
+### 3.1 Robustness (T2 light)
 
-**Action space:** unchanged, the planner's quarter-turn moves (46 actions). Locomotion as a sequence of shape
-changes keeps the scripted low-level controller and everything we know about blocked moves.
+`sim/train/gait_robustness.py` runs the three cycles above for 8 cycles while one physics value changes
+(`sim/runs/gaits/robustness.json`). Every move succeeds in every setting.
 
-**Observation:** the existing per-joint features, plus the goal in the robot's frame (direction and distance
-from the centre of mass, rotated into the frame of a reference wedge) and the gravity direction in that frame.
-`ChainPolicy` gets these as extra global inputs, broadcast to every joint.
+| Changed value | Range | Speed of the three cycles (cm/s) |
+|---|---|---|
+| (reference: μ 0.5, 50 g, 1.5 N m, kp 30) | | 1.21 / 1.03 / 1.47 |
+| floor friction μ | 0.3 … 1.0 | 1.19-1.37 / 1.00-1.09 / 1.40-1.59 |
+| wedge mass | 35 … 70 g | 1.20-1.24 / 0.99-1.03 / 1.40-1.51 |
+| servo stall torque | 1.0 … 2.5 N m | no change (±0.02) |
+| servo stiffness kp | 15 … 100 N m/rad | 1.11-1.42 / 0.91-1.14 / 1.46-1.47 |
+| contact stiffness (solref time constant) | 2 … 8 ms | 1.20-1.26 / 1.01-1.03 / 1.41-1.47 |
 
-**Reward:** progress toward the goal per move (change of distance), a small cost per move, a bonus on arrival
-(within one cell), the existing penalty for blocked moves.
+Speeds change by at most about 15 %, friction from 0.3 to 1.0 by about 10 %. Mass and servo strength in these
+ranges do not matter for crawling from the stick, because the stick never has to lift a long part.
 
-**Curriculum:** goals at 20 cm first, then up to 1 m in any direction. The gait cycles of section 3 can seed it
-(behaviour cloning of a few cycles, or simply as a check that the learned policy is at least as fast).
+## 4. T1: crawl to a point
 
-**Cost:** a robot move takes about 1 s of simulated time and about 0.06 s of wall time, so 150k moves (the size
-of the first PPO run) are about 2.5 hours on 4 cores. That goes to a cloud run, as agreed for long runs.
+### 4.1 Macro library
 
-**Acceptance:** goals at 50 cm in random directions reached in ≥ 90 % of episodes within 200 moves, average speed
-at least that of the best fixed cycle (1.5 cm/s), on held-out friction values from T2.
+Single cycles leave the snake in another shape, so their effect depends on where in the cycle the robot is.
+A **macro** repeats a cycle until every joint is back at 0: four full turns of one joint (4 moves), or four
+times a pair of joints (8 moves). It starts and ends at the stick, so it can be measured once and reused.
+`sim/train/gait_macros.py` tries all 46 single-joint macros and 120 random pairs, measures their effect in the
+stick frame (displacement along and across the stick, change of heading), and repeats each one 3 times after
+other random macros to see whether the effect repeats (`sim/runs/gaits/macros.json`).
 
-**Simple baseline first:** a scripted steering controller that picks, after each cycle, the cycle from a small
-library whose measured displacement points closest to the goal. If that already reaches 90 %, the network is a
-question of speed, not of whether the task is possible.
+- 152 of 166 macros get back to the stick with every move done.
+- The effect repeats to a median of 5.4 cm (90th percentile 10.9 cm); 107 macros stay within 8 cm.
+- Most macros roll the stick sideways by 7-20 cm; some also turn it by up to 60°. With both sideways directions
+  and turns to either side in the library, the robot can reach any point and heading.
+- Examples: joint 0 one full turn rolls 7.8 cm sideways and turns 13° (spread 0.3 cm), joints 9 and 15
+  together roll 21 cm and turn 62°.
+
+### 4.2 Scripted steering
+
+`sim/train/crawl_steer.py` puts the robot as a stick in the middle of a walled 2 × 2 m arena (`Physics.arena`,
+new) and gives it a goal point. The controller knows only the library (mean effect of the 107 repeatable
+macros) and the pose of the stick (centre of mass and heading). Before each macro it looks two macros ahead,
+runs the first macro of the best pair and then measures where it really is. A macro that fails halfway is
+undone move by move. Goals in random directions, reached when the centre of mass is within the tolerance.
+
+| Setting | Reached | Moves | Simulated time | Speed (straight line) |
+|---|---|---|---|---|
+| goal 50 cm away, tolerance 10 cm | 20/20 | 33 | 34 s | 1.61 cm/s |
+| goal 80 cm away (up to 0.7 m from the centre), tolerance 10 cm | 20/20 | 51 | 53 s | 1.58 cm/s |
+| goal 50 cm, tolerance 5 cm | 20/20 | 42 | 44 s | 1.35 cm/s |
+| goal 50 cm, floor μ 0.3 | 20/20 | 36 | 37 s | 1.48 cm/s |
+| goal 50 cm, floor μ 1.0 | 20/20 | 36 | 37 s | 1.44 cm/s |
+
+No macro failed in any of the 100 episodes, and the robot never touched a wall: the controller keeps the
+centre of mass 35 cm from the walls, and no goal lay closer than 30 cm to one. So the walls are in the model but
+not yet tested by contact.
+
+`src/snake6.html` shows the run (choose "Crawl to a point (arena)"): goal ring, walls and the path of the
+centre, recorded with `--record ../src/replays/robot-crawl.json --record-episode 2`.
+
+**Consequence:** crawling to a point needs no learning. The open questions for T1 are now speed (the
+controller uses only whole macros, 4-8 moves, from the stick) and moving near walls and obstacles. A learned
+policy (old plan: goal and pose in the observation, reward for progress, PPO from the stage 5 weights, about
+2.5 hours in the cloud) is only worth it to beat 1.6 cm/s or for shapes other than the stick.
 
 ## 5. Benchmark harness
 
@@ -98,17 +136,22 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | Step | Result | Acceptance |
 |---|---|---|
 | 1 ✓ | Locomotion probe (`gait_search.py`) | section 3: the robot crawls, 1.5 cm/s over 20 cycles |
-| 2 | T2 light: friction/mass/servo sweep on the shape benchmark (142 shapes) and the three gaits | table of success rate and speed per parameter; tells which results are robust |
-| 3 | T1 baseline: scripted steering from a cycle library | success rate on goals at 50 cm |
-| 4 | T1 learned: goal in the observation, PPO from the stage 5 weights (cloud run) | section 4 acceptance |
-| 5 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
-| 6 | snake6: goal marker, objects, obstacles; recorded runs of T1 | the crawl is visible in the browser and on the Quest |
-| 7 | T3 push an object, then T4 gap/tunnel | to be specified after step 4 |
+| 2 ✓ | T2 light: friction/mass/servo sweep on the gaits (`gait_robustness.py`) | section 3.1: speeds within about 15 %, no failed move |
+| 3 ✓ | T1 baseline: macro library and scripted steering in a walled arena (`gait_macros.py`, `crawl_steer.py`) | section 4: 20/20 goals at 50 and 80 cm, 1.6 cm/s |
+| 4 ✓ | snake6: goal marker, walls, trail; recorded crawl | section 4.2 |
+| 5 | Walls and obstacles: goals next to a wall, in a corner, behind a box; macros near a wall measured separately | success rate; whether the robot gets stuck at walls |
+| 6 | T3 push an object (a box on the floor) to a target, with the same macro idea | success rate, pushes per metre |
+| 7 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
+| 8 | T1 learned (only if speed matters): goal in the observation, PPO (cloud run) | faster than 1.6 cm/s, same success rate |
+| 9 | T4 gap/tunnel | to be specified after step 6 |
 
-## 8. Open questions
+## 8. Decisions
 
-- **Q1: Which task matters most to you?** Recommended: T1 (crawl to a point) first, with T2 alongside. If the
-  real interest is in shape change itself (for example for display or as a puzzle solver), T5/T4 come first instead.
-- **Q2: Is a physical robot a goal?** It decides how much effort goes into robustness (T2) and whether section 6
-  is worth planning.
-- **Q3: Floor.** Keep the plain floor with μ 0.5, or model a specific surface (table, carpet, tiles)?
+- 2026-12-27 (Marcus): crawling first. A physical robot is the eventual goal, but for now the point is to
+  experiment with the form factor: how easy it is to control and how to make it do things. The floor type does
+  not matter much; the area should be bounded (hence the walled arena).
+
+## 9. Open questions
+
+- **Q1: After crawling, object pushing (step 6) or obstacles (step 5) first?** Recommended: walls and obstacles,
+  because they are small and every later task happens in the same arena.
