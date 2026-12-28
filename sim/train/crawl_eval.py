@@ -61,7 +61,8 @@ def main():
     ap.add_argument("--gap", type=float, default=0.30)
     ap.add_argument("--sample", action="store_true", help="sample moves instead of the most likely one")
     ap.add_argument("--max-steps", type=int, default=300)
-    ap.add_argument("--compact", type=float, default=4.5)
+    ap.add_argument("--compact", type=float, default=4.5, help="cells; 0 = no compactness rule")
+    ap.add_argument("--start", default="3L2-6R2-9L2", help="start shape ('' = the stick)")
     ap.add_argument("--seed", type=int, default=123)
     ap.add_argument("--record", default=None)
     ap.add_argument("--record-episode", type=int, default=0)
@@ -84,7 +85,7 @@ def main():
             obst = tuple(((lo + hi) / 2, wall_y, (hi - lo) / 2, t, 0.15) for lo, hi in (left, right))
             goal = (float(rng.uniform(-0.4, 0.4)), wall_y + 0.3)
             wps, tols = [(gx, wall_y - 0.2), (gx, wall_y + 0.2), goal], [0.06, 0.08, 0.1]
-        env = CrawlEnv(arena=A, obstacles=obst, compact_cells=a.compact or None, max_steps=10 ** 6)
+        env = CrawlEnv(start=a.start, arena=A, obstacles=obst, compact_cells=a.compact or None, max_steps=10 ** 6)
         rec = a.record and e == a.record_episode
         if rec:
             env.snake.frames = []
@@ -105,7 +106,7 @@ def main():
                           goal=[round(x, 4) for x in wps[-1]], goal_tolerance=0.1, arena=A,
                           obstacles=[list(o) for o in obst],
                           meta=dict(policy="learned move by move (" + a.model + ")", task="crawl_to_point",
-                                    target_name="Learned crawl" + (f" through a {100 * a.gap:.0f} cm gap" if a.scenario == "gap" else ""),
+                                    target_name="Learned crawl" + (", stick" if not a.start else "") + (f" through a {100 * a.gap:.0f} cm gap" if a.scenario == "gap" else ""),
                                     success=bool(r["reached"])))
             json.dump(replay, open(a.record, "w"), separators=(",", ":"))
         print(f"ep {e:2} reached {r['reached']!s:5} waypoints {r['waypoints_done']}/{len(wps)} moves {r['moves']:3} "

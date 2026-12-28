@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c and 8 done (2026-12-27). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8c done (2026-12-28). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -252,6 +252,41 @@ Findings:
 - The stick, with the same setup and no compactness rule, learned no better than the C in 40k moves: the long
   free chain has many more ways to fold up, and the curriculum would be needed there too.
 
+### 4.7 The same training for the stick
+
+Same `CrawlEnv`, started straight and without the compactness rule (`--start "" --compact 0`).
+
+| Run (`sim/runs/crawl/`) | Goals | Moves | Training success |
+|---|---|---|---|
+| stick_near, from scratch | 15-30 cm | 60k | about 50 % in the first rollouts, then flat at 33 % |
+| stick_near2, continued | 15-30 cm | +35k, stopped | 32 %, no progress |
+| **stick_from_c**, from the trained C network (c_mid) | 25-50 cm | 60k (19 min) | 97 %, 30 moves per goal |
+
+Held-out (same seeds as 4.6):
+
+| Test | stick, learned (stick_from_c) | C, learned (c_mid) | stick, macros (4.2/4.4) |
+|---|---|---|---|
+| open, 50 cm, most likely move | 18/20, 34 moves, 36 s (1.4 cm/s) | 19/20, 13 s (3.8 cm/s) | 20/20, 35 s (1.6 cm/s) |
+| open, sampled | 19/20, 36 s | 20/20, 18 s | |
+| 30 cm gap | 1/10 | 3/10 | 0/10 |
+| 40 cm gap | 0/10 | | 7/10 |
+
+Findings:
+
+- **From scratch the stick does not learn with this curriculum.** Close goals look easy at first (half of
+  them are reached by chance, because folding a 70 cm stick alone moves its centre by up to 25 cm), and the
+  network then gets stuck at a third. The free stick has far more ways to fold into large 3D shapes than the
+  compact C; it loses its shape in 10-13 % of the episodes.
+- **Starting from the C network it learns quickly**: 60k moves to 97 % on 25-50 cm goals. What the C learned
+  carries over to the stick, which is what the shared per-joint network is for. So the order "learn compact
+  first, then free" works, and the reverse does not.
+- The learned stick does not stay straight: in the recorded run it folds its middle (joints 8-12, at most 6 cells
+  from the centre instead of 8 for the straight stick) and spins joint 12, the same kind of gait as the C. It
+  reaches goals as reliably as the macros but no faster, and much slower than the C (1.4 against 3.8 cm/s).
+  Compact is faster for crawling.
+- At gaps the learned stick is worse than the macro stick (0/10 against 7/10 at 40 cm): like the C network it
+  does not see the walls. Obstacle sensing (step 8b) is needed for both.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -279,11 +314,13 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 6 | T3 push an object (a box on the floor) to a target, with the same macro idea | success rate, pushes per metre |
 | 7 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
 | 8 ✓ | T1 learned for compact shapes: single moves chosen from pose and goal, PPO with a goal-distance curriculum | section 4.6: open 50 cm 19/20 at 3.8 cm/s; 30 cm gap 3-4/10 |
+| 8c ✓ | Same training for the stick (`--start "" --compact 0`) | section 4.7: from scratch no progress; from the C network 18/20, 1.4 cm/s |
 | 8b | Gap: obstacles in the observation, precise stops, train on gaps | C through a 30 cm gap ≥ 8/10 |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2026-12-28 (Marcus): the same training for the stick next (section 4.7).
 - 2026-12-27 (Marcus): learned move-by-move control next (section 4.6).
 - 2026-12-27 (Marcus): shapes other than the stick next (section 4.4).
 - 2026-12-27 (Marcus): walls and obstacles next after the crawl baseline.
@@ -293,6 +330,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: step 8b, teach the learned controller about obstacles (what it sees of walls, precise
-  stops, training on gaps), since it already crawls well in the open. Alternatives: the same curriculum for the
-  stick, or T3 (pushing a box) with the learned controller.
+- **Q1: Next?** Recommended: step 8b, obstacle sensing and precise stops, trained on gaps. Both learned
+  controllers crawl well in the open and both fail at gaps for the same reason. Alternative: T3 (pushing a box).
