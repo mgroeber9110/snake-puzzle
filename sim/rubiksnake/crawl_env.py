@@ -8,6 +8,17 @@ turn of one joint, as in RubikSnakeEnv. A compactness rule masks every move that
 The observation follows the chain: per joint its angle, which moves are allowed and which were blocked here,
 and where the joint is in the goal frame (x toward the goal, y to the left, z up): position relative to the
 centre of mass and the direction of its hinge axis. The distance to the goal is broadcast to every joint.
+On a real robot these come from an overhead camera (position, goal), servo angles and IMUs.
+
+Wall sensing (`sense`, docs/real-tasks.md section 4.8) uses onboard sensors only:
+  None    no "sense" entry (the networks of sections 4.6 and 4.7)
+  "none"  the entry is there but all zero (control with the same network size)
+  "load"  per joint: servo torque at rest and the peak during the last move, 5 % noise
+  "all"   load plus 12 laser distance sensors (one beam, 1 cm to 1 m, 1 cm noise) in the middle of the sloped
+          face of wedges 0, 1, 4, 5, 8, 9, ...; they also see the floor and the snake itself, as real ones would
+
+With `gap=(narrowest, widest)` a share of the episodes has a wall with a gap between robot and goal. The robot gets
+three waypoints one after the other: 20 cm in front of the gap, 20 cm behind it, the goal 30 cm behind the wall.
 """
 
 from __future__ import annotations
@@ -25,6 +36,12 @@ from .notation import parse_notation
 from .robot import PhysicalSnake
 
 C_SHAPE = "3L2-6R2-9L2"
+TOF_WEDGES = [w for w in range(24) if w % 4 < 2]
+TOF_RANGE = 1.0
+TOF_NOISE = 0.01
+LOAD_NOISE = 0.05
+SENSE_CHANNELS = 7   # torque at rest, peak torque; sensor present and echo, distance, beam direction (3)
+SLOPE_NORMAL = np.array([0.0, 1.0, 1.0]) / math.sqrt(2.0)
 
 
 def compact_ok(angles, limit_cells: float) -> bool:
@@ -38,7 +55,15 @@ class CrawlEnv(gym.Env):
 
     def __init__(self, start: str = C_SHAPE, arena: float = 1.0, goal_dist=(0.3, 0.6), tol: float = 0.1,
                  compact_cells: float | None = 4.5, max_steps: int = 120, obstacles=(), physics=None,
-                 progress_scale: float = 10.0, goal_fn=None):
+                 progress_scale: float = 10.0, goal_fn=None,
+                 sense: str | None = None, gap: tuple | None = None, gap_share: float = 1.0,
+                 gap_distance=(0.33, 0.55), map_error: float = 0.0):
+        assert sense in (None, "none", "load", "all")
+        self.sense = sense
+        self.gap = gap
+        self.gap_share = gap_share
+        self.map_error = map_error   # m; the waypoints are off sideways by up to this much
+        self.gap_distance = gap_distance
         self.start = parse_notation(start) if start else np.zeros(23, dtype=np.int64)
         self.arena = arena
         self.goal_dist = goal_dist
@@ -47,7 +72,8 @@ class CrawlEnv(gym.Env):
         self.max_steps = max_steps
         self.progress_scale = progress_scale
         self.goal_fn = goal_fn       # rng, (x, y) of the robot -> goal; default: random direction, goal_dist away
-        self.snake = PhysicalSnake(physics=physics or robot_physics(arena=arena, obstacles=tuple(obstacles)))
+        self.snake = PhysicalSnake(physics=physics or robot_physics(arena=arena, obstacles=tuple(obstacles),
+                                                                       gap_walls=gap is not None))
         n = self.snake.num_joints
         self.num_joints = n
         self.observation_space = spaces.Dict({
@@ -57,6 +83,10 @@ class CrawlEnv(gym.Env):
             "geo": spaces.Box(-10.0, 10.0, (n, 6), np.float32),
             "goal": spaces.Box(0.0, 10.0, (1,), np.float32),
         })
+        if sense is not None:
+            self.observation_space["sense"] = spaces.Box(-10.0, 10.0, (n, SENSE_CHANNELS), np.float32)
+        self._peaks = np.zeros(n)
+        self.wall = None
         self.action_space = spaces.Discrete(2 * n)
         self.goal = (0.0, 0.0)
 
@@ -89,9 +119,63 @@ class CrawlEnv(gym.Env):
         mid = 0.5 * (pos[:-1] + pos[1:]) - c                                # joint k between wedges k and k+1
         axis = d.xmat[s.wedge_body[1:]].reshape(-1, 3, 3)[:, :, 1]          # hinge axis y of wedge k+1, in world
         geo = np.concatenate([(mid @ rot.T) / 0.1, axis @ rot.T], 1).astype(np.float32)
-        return {"angles": s.angles.copy(), "action_mask": self._mask.astype(np.int8),
+        o = {"angles": s.angles.copy(), "action_mask": self._mask.astype(np.int8),
                 "blocked": self._blocked.astype(np.int8), "geo": geo,
                 "goal": np.array([math.hypot(gx, gy) / 0.5], np.float32)}
+        if self.sense is not None:
+            o["sense"] = self._sense(rot)
+        return o
+
+    def read_tof(self):
+        """[(wedge, distance or None, beam direction in the world)] of the distance sensors, with noise."""
+        s, d = self.snake, self.snake.data
+        out = []
+        hit = np.zeros(1, np.int32)
+        for w in TOF_WEDGES:
+            b = s.wedge_body[w]
+            n = d.xmat[b].reshape(3, 3) @ SLOPE_NORMAL
+            r = mujoco.mj_ray(s.model, d, d.xpos[b] + 1e-3 * n, n, None, 1, b, hit)
+            r = None if r < 0 or r > TOF_RANGE else float(np.clip(r + self.np_random.normal(0, TOF_NOISE), 0.01, TOF_RANGE))
+            out.append((w, r, n))
+        return out
+
+    def _sense(self, rot):
+        x = np.zeros((self.num_joints, SENSE_CHANNELS), np.float32)
+        if self.sense in ("load", "all"):
+            lim = self.snake.p.torque_limit
+            noise = self.np_random.normal(0, LOAD_NOISE, (self.num_joints, 2))
+            x[:, 0] = self.snake.data.actuator_force / lim + noise[:, 0]
+            x[:, 1] = self._peaks / lim + noise[:, 1]
+        if self.sense == "all":
+            for w, r, n in self.read_tof():       # sensor of wedge w is listed at the joint after it
+                x[w, 2] = r is not None
+                x[w, 3] = (TOF_RANGE if r is None else r) / 0.25
+                x[w, 4:7] = rot @ n
+        return x
+
+    def _place_gap(self, c):
+        """Wall across the arena beyond the robot, facing +y (the heading of the robot is random)."""
+        rng = self.np_random
+        width = float(rng.uniform(*self.gap))
+        gx = float(c[0] + rng.uniform(-0.3, 0.3))
+        wy = float(c[1] + rng.uniform(*self.gap_distance))
+        self._set_walls(gx, wy, width)
+        off = float(rng.uniform(-1, 1)) * self.map_error if self.map_error else 0.0
+        self.waypoints = [(gx + off, wy - 0.2), (gx + off, wy + 0.2), (gx + off + float(rng.uniform(-0.3, 0.3)), wy + 0.3)]
+
+    def _set_walls(self, gx, wy, width):
+        d = self.snake.data
+        for i, sg in enumerate((-1, 1)):
+            b = self.snake.model.body_mocapid[self.snake.model.body(f"gapw{i}").id]
+            d.mocap_pos[b] = (gx + sg * (width / 2 + 1.2), wy, 0.15)
+        self.wall = (gx, wy, width)
+        mujoco.mj_forward(self.snake.model, d)
+
+    def waypoint_reached(self) -> bool:
+        """In front of the gap and at the goal: within `tol`. Behind the gap: past the wall by 15 cm."""
+        if self.wall is not None and len(self.waypoints) == 2:
+            return self.com()[1] > self.wall[1] + 0.15
+        return self.goal_distance() < self.tol
 
     def action_masks(self):
         return self._mask & ~self._blocked if (self._mask & ~self._blocked).any() else self._mask
@@ -113,7 +197,12 @@ class CrawlEnv(gym.Env):
         mujoco.mj_forward(s.model, s.data)
         s._run(0.5)
         c = self.com()
-        if options and "goal" in options:
+        self.wall = None
+        self._peaks[:] = 0
+        if self.gap is not None and self.np_random.uniform() < self.gap_share:
+            self._place_gap(c)
+            self.goal = self.waypoints[0]
+        elif options and "goal" in options:
             self.goal = tuple(options["goal"])
         elif self.goal_fn is not None:
             self.goal = self.goal_fn(self.np_random, (c[0], c[1]))
@@ -125,6 +214,9 @@ class CrawlEnv(gym.Env):
                 if max(abs(g[0]), abs(g[1])) < self.arena - 0.2:
                     break
             self.goal = g
+        if self.wall is None:
+            self.waypoints = [self.goal]
+        self.has_gap = self.wall is not None
         self.steps = 0
         self._blocked = np.zeros(2 * self.num_joints, dtype=bool)
         self._blocked_at = {}
@@ -144,6 +236,7 @@ class CrawlEnv(gym.Env):
             reward -= 1.0
         else:
             r = s.move(j, dr)
+            self._peaks = r.info.get("joint_peaks", self._peaks * 0)
             if r.done:
                 self._mask = self._mask_now()
                 self._blocked = self._blocked_at.setdefault(s.angles.tobytes(), np.zeros(2 * self.num_joints, bool))
@@ -159,10 +252,16 @@ class CrawlEnv(gym.Env):
         d = self.goal_distance()
         reward += self.progress_scale * (self._dist - d)
         self._dist = d
-        success = d < self.tol
-        if success:
+        success = False
+        if not terminated and self.waypoint_reached():
             reward += 1.0
-            terminated = True
-        info.update(distance=d, success=success, sim_time=s.time)
+            if len(self.waypoints) == 1:
+                success = terminated = True
+            else:
+                self.waypoints = self.waypoints[1:]
+                self.goal = self.waypoints[0]
+                self._dist = self.goal_distance()
+        info.update(distance=d, success=success, sim_time=s.time, gap=self.has_gap,
+                    waypoints_left=len(self.waypoints) - success)
         truncated = not terminated and self.steps >= self.max_steps
         return self._obs(), float(reward), terminated, truncated, info

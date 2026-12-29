@@ -79,21 +79,26 @@ class ChainPolicy(MaskableMultiInputActorCriticPolicy):
 
 class CrawlExtractor(BaseFeaturesExtractor):
     """ChainExtractor for CrawlEnv: per joint the angle (one-hot), its two allowed and blocked flags, its
-    position and hinge axis in the goal frame (6 floats), and the distance to the goal (broadcast)."""
+    position and hinge axis in the goal frame (6 floats), the distance to the goal (broadcast) and, if the
+    observation has it, the onboard sensors ("sense")."""
 
     def __init__(self, observation_space: gym.spaces.Dict, channels: int = 64,
                  dilations=(1, 2, 4, 8, 1, 2, 4, 8)):
         self.num_joints = len(observation_space["angles"].nvec)
         super().__init__(observation_space, features_dim=self.num_joints * channels)
-        self.inp = nn.Conv1d(4 + 2 + 2 + 6 + 1, channels, 1)
+        self.sense = observation_space["sense"].shape[1] if "sense" in observation_space.spaces else 0
+        self.inp = nn.Conv1d(4 + 2 + 2 + 6 + 1 + self.sense, channels, 1)
         self.blocks = nn.Sequential(*[_Block(channels, d) for d in dilations])
         self.channels = channels
 
     def forward(self, obs):
         b, n = obs["action_mask"].shape[0], self.num_joints
         goal = obs["goal"].view(b, 1, 1).expand(b, n, 1)
-        x = torch.cat([obs["angles"].view(b, n, 4), obs["action_mask"].view(b, n, 2), obs["blocked"].view(b, n, 2),
-                       obs["geo"].view(b, n, 6), goal], dim=2).transpose(1, 2)
+        parts = [obs["angles"].view(b, n, 4), obs["action_mask"].view(b, n, 2), obs["blocked"].view(b, n, 2),
+                 obs["geo"].view(b, n, 6), goal]
+        if self.sense:
+            parts.append(obs["sense"].view(b, n, self.sense))
+        x = torch.cat(parts, dim=2).transpose(1, 2)
         x = torch.relu(self.blocks(self.inp(x)))
         return x.transpose(1, 2).reshape(b, n * self.channels)
 
@@ -102,3 +107,15 @@ class CrawlPolicy(ChainPolicy):
     def __init__(self, *args, channels: int = 64, **kwargs):
         kwargs.setdefault("features_extractor_class", CrawlExtractor)
         super().__init__(*args, channels=channels, **kwargs)
+
+
+def widen_from(policy: CrawlPolicy, old: CrawlPolicy) -> None:
+    """Copy the weights of a policy without "sense" inputs; the new inputs start at zero (same behaviour)."""
+    new, src = policy.state_dict(), old.state_dict()
+    for k, v in src.items():
+        if new[k].shape == v.shape:
+            new[k] = v.clone()
+        else:                       # input convolution (C, C_in, 1): the new channels are the last ones
+            new[k] = torch.zeros_like(new[k])
+            new[k][:, :v.shape[1]] = v
+    policy.load_state_dict(new)

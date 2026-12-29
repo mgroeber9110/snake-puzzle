@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8c done (2026-12-28). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8, 8b and 8c done (2026-12-29). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -225,7 +225,13 @@ when the robot loses its shape (a servo gives way). `CrawlPolicy` is the chain n
 | c_near, from pilot | 15-30 cm | 60k | 81 % |
 | **c_mid, from c_near** | 25-50 cm | 80k (33 min) | 96-99 %, 16-18 moves per goal |
 
-Held-out evaluation of c_mid (fixed seed, goals 50 cm away; `eval_*.json`):
+**Correction (2026-12-29).** The goals in this table are 50 cm from the origin, while the centre of the folded C starts
+18 cm away from it, so the real distances are 32-68 cm; and the speeds count the last 10 cm (the tolerance) as
+travelled. Measured properly in 4.8 (goals exactly 50 cm from the robot, distance really covered): **36/40, 2.6 cm/s**
+for the most likely move, not 3.8. The macro speeds also count the tolerance (1.6 cm/s is about 1.2-1.3 covered), so the
+learned C is about twice as fast as the stick with macros.
+
+Held-out evaluation of c_mid (fixed seed; `eval_*.json`):
 
 | Test | Most likely move | Sampled moves | Macro controller (4.4) |
 |---|---|---|---|
@@ -237,7 +243,7 @@ Findings:
 - **Far goals alone barely train; close goals first do.** The pilot hardly improved in 100k moves. From goals
   15-30 cm the network learned in 60k moves, and then extended to 25-50 cm in another 80k. This is the same
   lesson as the shape curriculum of stage 1.
-- **The learned controller is much faster than any macro**: about 3.8 cm/s with the most likely move, against
+- **The learned controller is much faster than any macro**: 2.6 cm/s covered (3.8 cm/s as first counted, see the correction above), against
   1.6 cm/s for the stick with macros and 0.7 cm/s for the C with macros. It found its own gait: it turns one
   joint round and round (for example joint 13 by −90° eleven times in one run), so that half of the folded
   snake swings over and the whole robot rolls. Wedge 0 moves at up to 0.5 m/s, which is what the servo speed
@@ -266,7 +272,7 @@ Held-out (same seeds as 4.6):
 
 | Test | stick, learned (stick_from_c) | C, learned (c_mid) | stick, macros (4.2/4.4) |
 |---|---|---|---|
-| open, 50 cm, most likely move | 18/20, 34 moves, 36 s (1.4 cm/s) | 19/20, 13 s (3.8 cm/s) | 20/20, 35 s (1.6 cm/s) |
+| open, 50 cm, most likely move | 18/20, 34 moves, 36 s (1.4 cm/s) | 19/20, 13 s (3.8 cm/s; 2.6 when measured properly, 4.6) | 20/20, 35 s (1.6 cm/s) |
 | open, sampled | 19/20, 36 s | 20/20, 18 s | |
 | 30 cm gap | 1/10 | 3/10 | 0/10 |
 | 40 cm gap | 0/10 | | 7/10 |
@@ -282,10 +288,49 @@ Findings:
   first, then free" works, and the reverse does not.
 - The learned stick does not stay straight: in the recorded run it folds its middle (joints 8-12, at most 6 cells
   from the centre instead of 8 for the straight stick) and spins joint 12, the same kind of gait as the C. It
-  reaches goals as reliably as the macros but no faster, and much slower than the C (1.4 against 3.8 cm/s).
+  reaches goals as reliably as the macros but no faster, and much slower than the C (36 s against 13 s).
   Compact is faster for crawling.
-- At gaps the learned stick is worse than the macro stick (0/10 against 7/10 at 40 cm): like the C network it
-  does not see the walls. Obstacle sensing (step 8b) is needed for both.
+- At gaps the learned stick fails (0/10 at 40 cm). **Correction (2026-12-29):** in 3 of 10 of these runs the stick
+  started against or across the wall, so this was not a fair test, and the macro stick's 7/10 came from another
+  layout. With enough room (4.8) the learned stick still passes only 1/20.
+
+### 4.8 Sensing walls, passing gaps
+
+**Instrumentation assumed.** An overhead camera gives the robot's position and the goal; servo angles and IMUs give
+its shape and orientation. Everything about walls comes from onboard sensors, with noise (`CrawlEnv(sense=...)`):
+
+- *Servo load* (smart servos report it): per joint the torque at rest and the peak during the last move, 5 % noise.
+- *12 laser distance sensors* (VL53L0X class: one beam, 1 cm to 1 m, 1 cm noise) on the sloped faces of wedges
+  0, 1, 4, 5, 8, 9, ... They also see the floor and the snake itself. The first idea, one on every second wedge,
+  is nearly useless: neighbouring slopes face opposite ways, so all of them point to the same side of a straight
+  snake, and in the resting C they see only floor, sky or the snake. In pairs, the same 12 sensors see 3.2 of 4 sides
+  on average while crawling (2.5 for every second wedge; all four sides 44 % of the time against 1 %).
+
+**Task.** A 30 cm high wall 45 cm beyond the robot, the gap up to 30 cm to the side, random heading. Waypoints 20 cm in
+front of the gap, behind it, then a goal 30 cm behind the wall. Three networks start from c_mid and train on the
+same mix (80 % gaps of 28-50 cm, 20 % open goals) for 80k moves each; they differ only in the sensor inputs.
+`train/gap_eval.py` tests all of them on the same 40 unseen walls (`sim/runs/crawl/gap/*.json`):
+
+| Network | 30 cm, most likely move | 30 cm, sampled | 30 cm, sampled, waypoints up to 10 cm off sideways | 40 cm, sampled |
+|---|---|---|---|---|
+| c_mid, not trained on gaps | 8/40 | 14/40 | | |
+| gaps, no wall sensing | 21/40 | 30/40 | 27/40 | 32/40 |
+| gaps, servo load | 28/40 | 31/40 | 25/40 | |
+| gaps, load + distance sensors | 18/40 | 32/40 | 29/40 | 36/40 |
+| the same with sensor readings set to zero | | 28/40 | | |
+
+Findings:
+
+- **Practising gaps is what helps, not the sensors.** 14 to 30-32 of 40. Between the three trained networks the
+  difference is within chance (at 40 runs, about ±6), and setting the sensor inputs to zero costs only 4 runs,
+  also within chance. One training run each, so a small benefit cannot be excluded.
+- **The likely reason: the waypoints already tell the robot where the gap is.** The planner that sets them knows the map,
+  so there is little left for the sensors to add. Errors of up to 10 cm in these waypoints were not enough to separate
+  the networks (none of them was trained with such errors). Sensors should matter when the robot has to find the gap
+  itself: only the goal behind the wall is given, or something is not on the map.
+- **Failures are almost all in the gap itself**: the robot arrives in front and does not get through in 200
+  moves. Sampling beats the most likely move because it breaks loops, as with the shape planner.
+- Passing takes 75 s on average (1.2 cm/s). In the open the network with sensors still reaches 39/40 goals.
 
 ## 5. Benchmark harness
 
@@ -313,13 +358,15 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 5c ✓ | Two joints at once in the crawling macros (`gait_simultaneous.py`) | section 4.5: same macros 1.6× faster, but a different motion |
 | 6 | T3 push an object (a box on the floor) to a target, with the same macro idea | success rate, pushes per metre |
 | 7 | T5 stand up / height (cheap, shows the torque margin) | highest reachable point and tipping margin per servo strength |
-| 8 ✓ | T1 learned for compact shapes: single moves chosen from pose and goal, PPO with a goal-distance curriculum | section 4.6: open 50 cm 19/20 at 3.8 cm/s; 30 cm gap 3-4/10 |
+| 8 ✓ | T1 learned for compact shapes: single moves chosen from pose and goal, PPO with a goal-distance curriculum | section 4.6: open 50 cm 36/40 at 2.6 cm/s; 30 cm gap 8/40 |
 | 8c ✓ | Same training for the stick (`--start "" --compact 0`) | section 4.7: from scratch no progress; from the C network 18/20, 1.4 cm/s |
-| 8b | Gap: obstacles in the observation, precise stops, train on gaps | C through a 30 cm gap ≥ 8/10 |
+| 8b ✓ | Gap: onboard sensors in the observation, trained on gaps | section 4.8: C through a 30 cm gap 32/40 (goal was 8/10); without sensors 30/40 |
+| 8d | Find the gap without a map: only the goal is given, walls differ from the map | sensors clearly better than no sensors |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2026-12-29 (Marcus): sense walls and pass gaps next, with physically plausible sensors (section 4.8).
 - 2026-12-28 (Marcus): the same training for the stick next (section 4.7).
 - 2026-12-27 (Marcus): learned move-by-move control next (section 4.6).
 - 2026-12-27 (Marcus): shapes other than the stick next (section 4.4).
@@ -330,5 +377,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: step 8b, obstacle sensing and precise stops, trained on gaps. Both learned
-  controllers crawl well in the open and both fail at gaps for the same reason. Alternative: T3 (pushing a box).
+- **Q1: Next?** Recommended: step 8d, take the gap's position away, so that the robot has to find it with its sensors.
+  That is the test that shows whether the instrumentation is worth it. Alternative: T3 (pushing a box).
