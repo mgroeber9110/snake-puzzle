@@ -2,7 +2,7 @@
 
 Uses the spins measured by `shape_search.py detail` as a table: full turn of joint j -> displacement in the frame of
 the robot, one table per resting position. Repeats: find the table whose resting position fits, look two spins ahead,
-do the first one. Goals 50 cm from the centre of the robot in random directions, tolerance 10 cm, no learning.
+do the first one. Goals 50 cm (--dist) from the centre of the robot in random directions, tolerance 10 cm, no learning.
 
     python train/spin_steer.py --shape "3L1-6L3-7R1-11L1-12L1" [--episodes 20] [--record ../src/replays/x.json]
 """
@@ -61,6 +61,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shape", required=True)
     ap.add_argument("--episodes", type=int, default=20)
+    ap.add_argument("--dist", type=float, default=0.5, help="m; distance of the goals")
     ap.add_argument("--max-moves", type=int, default=120)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--record")
@@ -75,7 +76,7 @@ def main():
         lie_down(s, angles, 0)
         c0 = com(s)[:2].copy()
         h = rng.uniform(0, 2 * math.pi)
-        goal = c0 + 0.5 * np.array([math.cos(h), math.sin(h)])
+        goal = c0 + a.dist * np.array([math.cos(h), math.sin(h)])
         record = a.record and e == 0
         if record:
             s.frames, s.frame_every = [], max(1, int(round(1 / (15 * s.p.timestep))))

@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8e done (2026-12-29). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8f done (2026-12-29). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -408,6 +408,32 @@ is still faster there (2.6 cm/s). That is what learning on top of these shapes s
 Limits: only single-joint spins were tried, so gaits of several joints are missed; the screening turned each joint one way
 only; the shapes were not tested at gaps.
 
+### 4.11 RL with all joints free, from the new shapes
+
+PPO as in 4.6 without the compactness rule, goals 15-50 cm, one run each:
+
+- **From scratch**, starting in 3L1-6L3-7R1-11L1-12L1: flat at 18-20 % of training goals for 25k moves, stopped.
+- **From the C network** (60k moves): 96 % (3L1-6L3-..., in the following "first") and 97 % (2L3-2R1-7L3-..., "second").
+
+40 unseen goals each (`sim/runs/crawl/free/*.json`, `sim/runs/shapes/steer/`), most likely move unless noted:
+
+| | 50 cm | 50 cm, weak servos (0.7 N m) | 50 cm, friction 0.3 | 1 m |
+|---|---|---|---|---|
+| C, learned (4.6) | 36/40, 17 s | 33/40, 39 s | 38/40, 18 s | 27/40, 45 s |
+| first, learned | 26/40, 39 s (sampled 38/40, 42 s) | 32/40, 33 s | 33/40, 40 s | |
+| second, learned | 39/40, 27 s | 34/40, 23 s | 38/40, 27 s | 17/40, 67 s |
+| first, spin table, no learning | 40/40, 31 s | | | **40/40, 36 s** |
+| second, spin table, no learning | 40/40, 25 s | | | 40/40, 40 s |
+| C, spin table, no learning | 37/40, 48 s | | | 36/40, 88 s |
+
+- **RL did not discover other base shapes.** With all joints free it stays near the shape it starts in, one or two joints
+  changed. The search of 4.10 is the better tool for that; RL refines.
+- **On short trips the learned C stays fastest; on 1 m trips the best new shape with the spin table wins**, in both
+  reliability and time.
+- **The networks do badly at 1 m**, twice the longest distance they trained on. Showing them a point only 45 cm ahead
+  did not help (C 21/40, second 16/40), so the size of the goal distance is not the reason. A guess: on
+  long trips they end up in shapes and positions that hardly occurred in training.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -439,7 +465,7 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8b ✓ | Gap: onboard sensors in the observation, trained on gaps | section 4.8: C through a 30 cm gap 32/40 (goal was 8/10); without sensors 30/40 |
 | 8d ✓ | Find the gap without a map: only the goal is given | section 4.9: planner on the sensor map 63/80, no sensors 50/80 |
 | 8e ✓ | Search for better base shapes (single-joint spins), robustness, steering without learning | section 4.10: 3L1-6L3-7R1-11L1-12L1, 7-8 cm/s, 40/40 goals |
-| 8f | RL with full freedom, starting from the best new shapes | faster than the learned C (2.6 cm/s) over 50 cm |
+| 8f ✓ | RL with full freedom, starting from the best new shapes | section 4.11: 39/40 at 50 cm but slower than the C; no new shapes discovered; spin table best at 1 m |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
@@ -457,5 +483,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Agreed plan: step 8f, RL with full freedom from the two best shapes, compared with the C.
-  Later: T3 (pushing a box), a harder sensing test with several walls.
+- **Q1: Next?** Recommended: T3, pushing a box, with the best new shape and its spin table. Alternatives: a network that
+  chooses whole spins instead of single moves; the new shapes at walls and gaps.

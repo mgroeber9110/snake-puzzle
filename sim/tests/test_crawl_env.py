@@ -76,3 +76,11 @@ def test_goal_only_reward_leads_through_the_gap():
     gx, wy, _ = env.wall
     c, g = env.com(), env.waypoints[-1]
     assert env.way_left() == pytest.approx(np.hypot(c[0] - gx, c[1] - wy) + np.hypot(g[0] - gx, g[1] - wy))
+
+
+def test_look_ahead_shows_a_nearer_point():
+    env = CrawlEnv(goal_dist=(0.9, 0.9), arena=1.3, look_ahead=0.45)
+    env.reset(seed=0)
+    c, g = env.com(), env.shown_goal(env.com())
+    assert np.hypot(g[0] - c[0], g[1] - c[1]) == pytest.approx(0.45)
+    assert env.goal_distance() == pytest.approx(0.9)

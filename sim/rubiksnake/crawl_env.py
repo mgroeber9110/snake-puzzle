@@ -65,11 +65,12 @@ class CrawlEnv(gym.Env):
                  progress_scale: float = 10.0, goal_fn=None,
                  sense: str | None = None, gap: tuple | None = None, gap_share: float = 1.0,
                  gap_distance=(0.33, 0.55), map_error: float = 0.0, nav: str = "given", gap_side=(0.0, 0.3),
-                 scan: bool = False):
+                 scan: bool = False, look_ahead: float | None = None):
         assert nav in ("given", "goal", "map")
         self.nav = nav
         self.gap_side = gap_side     # m; how far the gap is to the left or right of the robot
         self.scan = scan
+        self.look_ahead = look_ahead     # m; a goal farther away is shown as a point this far ahead
         self.echoes = EchoMap(arena) if scan or nav == "map" else None
         assert sense in (None, "none", "load", "all")
         self.sense = sense
@@ -149,6 +150,10 @@ class CrawlEnv(gym.Env):
     def shown_goal(self, c):
         """The point the network is sent to."""
         if self.nav == "given":
+            r = math.hypot(self.goal[0] - c[0], self.goal[1] - c[1])
+            if self.look_ahead and r > self.look_ahead:
+                k = self.look_ahead / r
+                return (c[0] + k * (self.goal[0] - c[0]), c[1] + k * (self.goal[1] - c[1]))
             return self.goal
         return self.waypoints[-1] if self.nav == "goal" else self.echoes.carrot(c, self.waypoints[-1])
 
