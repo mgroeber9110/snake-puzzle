@@ -78,6 +78,8 @@ def main():
     ap.add_argument("--compact", type=float, default=4.5, help="cells; 0 = no compactness rule")
     ap.add_argument("--start", default="3L2-6R2-9L2", help="start shape (Wolter notation, '' = the stick)")
     ap.add_argument("--sense", choices=["none", "load", "all"], help="onboard sensors (see crawl_env.py)")
+    ap.add_argument("--nav", choices=["given", "goal", "map"], default="given", help="see crawl_env.py")
+    ap.add_argument("--scan", action="store_true", help="echo map in the observation")
     ap.add_argument("--gap-min", type=float, default=0.0, help="m; > 0: episodes with a wall and a gap")
     ap.add_argument("--gap-max", type=float, default=0.5)
     ap.add_argument("--gap-share", type=float, default=0.8)
@@ -90,7 +92,8 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     kw = dict(goal_dist=(a.goal_min, a.goal_max), max_steps=a.max_steps, compact_cells=a.compact or None, start=a.start, arena=a.arena,
-              sense=a.sense, gap=(a.gap_min, a.gap_max) if a.gap_min > 0 else None, gap_share=a.gap_share)
+              sense=a.sense, gap=(a.gap_min, a.gap_max) if a.gap_min > 0 else None, gap_share=a.gap_share,
+              nav=a.nav, scan=a.scan)
     from stable_baselines3.common.monitor import Monitor  # noqa: F401  (make_vec_env wraps in Monitor)
     env = make_vec_env(CrawlEnv, n_envs=a.envs, seed=a.seed, vec_env_cls=SubprocVecEnv, env_kwargs=kw,
                        monitor_kwargs={"info_keywords": ("success", "distance", "rescue")})
@@ -99,10 +102,7 @@ def main():
     if a.init and a.sense:          # start from a network without sensor inputs
         model = MaskablePPO(CrawlPolicy, env, **fresh)
         old = MaskablePPO.load(a.init, device="cpu").policy
-        if "sense" in old.observation_space.spaces:
-            model.policy.load_state_dict(old.state_dict())
-        else:
-            widen_from(model.policy, old)
+        widen_from(model.policy, old)
     elif a.init:
         model = MaskablePPO.load(a.init, env=env, learning_rate=a.lr, ent_coef=a.ent, seed=a.seed)
     else:

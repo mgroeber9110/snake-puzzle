@@ -53,6 +53,8 @@ class PhysicalSnake:
         self.angles = np.zeros(self.num_joints, dtype=np.int64)
         self.time = 0.0
         self.frames: list | None = None    # set to [] to record (time, base pos, base quat, joint angles)
+        self.on_sample = None        # called every sample_every steps, also during moves (onboard sensors)
+        self.sample_every = 50
         self.frame_every = max(1, int(round(1 / (30 * self.p.timestep))))  # 30 frames per second
         self._k = 0
 
@@ -104,6 +106,8 @@ class PhysicalSnake:
         self._k += 1
         if self.frames is not None and self._k % self.frame_every == 0:
             self.record()
+        if self.on_sample is not None and self._k % self.sample_every == 0:
+            self.on_sample()
 
     def record(self, event=None):
         d = self.data

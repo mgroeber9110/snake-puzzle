@@ -1,0 +1,75 @@
+   1024 steps  success 0.71  end dist  21.3 cm  len  62.3  rescue 0.00  93 s  gap 0.50
+   2048 steps  success 0.62  end dist  25.7 cm  len  78.3  rescue 0.08  176 s  gap 0.50
+   3072 steps  success 0.59  end dist  26.3 cm  len  84.0  rescue 0.06  297 s  gap 0.50
+   4096 steps  success 0.62  end dist  25.5 cm  len  79.5  rescue 0.08  443 s  gap 0.55
+   5120 steps  success 0.62  end dist  25.8 cm  len  81.4  rescue 0.07  631 s  gap 0.55
+   6144 steps  success 0.64  end dist  25.4 cm  len  81.1  rescue 0.07  788 s  gap 0.56
+   7168 steps  success 0.64  end dist  24.5 cm  len  80.2  rescue 0.08  953 s  gap 0.56
+   8192 steps  success 0.63  end dist  25.0 cm  len  83.1  rescue 0.07  1113 s  gap 0.56
+   9216 steps  success 0.66  end dist  23.4 cm  len  78.7  rescue 0.07  1301 s  gap 0.57
+  10240 steps  success 0.64  end dist  24.2 cm  len  80.4  rescue 0.07  1467 s  gap 0.56
+  11264 steps  success 0.65  end dist  23.6 cm  len  79.3  rescue 0.06  1614 s  gap 0.57
+  12288 steps  success 0.66  end dist  22.9 cm  len  78.3  rescue 0.06  1748 s  gap 0.58
+  13312 steps  success 0.65  end dist  22.8 cm  len  79.4  rescue 0.06  1897 s  gap 0.57
+  14336 steps  success 0.65  end dist  22.2 cm  len  79.2  rescue 0.06  2018 s  gap 0.57
+  15360 steps  success 0.64  end dist  22.8 cm  len  80.8  rescue 0.05  2155 s  gap 0.55
+  16384 steps  success 0.65  end dist  22.4 cm  len  80.8  rescue 0.06  2284 s  gap 0.57
+  17408 steps  success 0.65  end dist  22.9 cm  len  81.2  rescue 0.06  2425 s  gap 0.57
+  18432 steps  success 0.66  end dist  22.0 cm  len  78.4  rescue 0.06  2558 s  gap 0.59
+  19456 steps  success 0.67  end dist  21.3 cm  len  76.9  rescue 0.05  2679 s  gap 0.59
+  20480 steps  success 0.68  end dist  20.7 cm  len  75.3  rescue 0.05  2797 s  gap 0.59
+  21504 steps  success 0.69  end dist  20.8 cm  len  75.0  rescue 0.04  2923 s  gap 0.63
+  22528 steps  success 0.70  end dist  20.0 cm  len  72.8  rescue 0.04  3049 s  gap 0.64
+  23552 steps  success 0.70  end dist  20.4 cm  len  73.5  rescue 0.04  3180 s  gap 0.65
+  24576 steps  success 0.69  end dist  20.5 cm  len  74.8  rescue 0.04  3304 s  gap 0.63
+  25600 steps  success 0.69  end dist  19.9 cm  len  74.2  rescue 0.03  3435 s  gap 0.63
+  26624 steps  success 0.69  end dist  20.2 cm  len  74.3  rescue 0.03  3552 s  gap 0.63
+  27648 steps  success 0.69  end dist  20.3 cm  len  74.7  rescue 0.03  3661 s  gap 0.64
+  28672 steps  success 0.70  end dist  20.3 cm  len  75.2  rescue 0.03  3775 s  gap 0.66
+  29696 steps  success 0.69  end dist  20.6 cm  len  75.2  rescue 0.03  3887 s  gap 0.65
+  30720 steps  success 0.69  end dist  20.6 cm  len  75.0  rescue 0.03  4008 s  gap 0.65
+  31744 steps  success 0.71  end dist  19.7 cm  len  72.9  rescue 0.03  4116 s  gap 0.65
+  32768 steps  success 0.69  end dist  20.4 cm  len  75.2  rescue 0.02  4253 s  gap 0.63
+  33792 steps  success 0.70  end dist  20.2 cm  len  74.5  rescue 0.01  4391 s  gap 0.63
+  34816 steps  success 0.69  end dist  20.4 cm  len  75.8  rescue 0.02  4550 s  gap 0.62
+  35840 steps  success 0.69  end dist  20.6 cm  len  76.6  rescue 0.02  4703 s  gap 0.61
+  36864 steps  success 0.69  end dist  20.5 cm  len  77.6  rescue 0.02  4849 s  gap 0.61
+  37888 steps  success 0.70  end dist  19.8 cm  len  75.3  rescue 0.01  4962 s  gap 0.64
+Process ForkServerProcess-1:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/stable_baselines3/common/vec_env/subproc_vec_env.py", line 33, in _worker
+    cmd, data = remote.recv()
+                ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 255, in recv
+    buf = self._recv_bytes()
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 435, in _recv_bytes
+    buf = self._recv(4)
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 400, in _recv
+    chunk = read(handle, remaining)
+ConnectionResetError: [Errno 104] Connection reset by peer
+Process ForkServerProcess-2:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/stable_baselines3/common/vec_env/subproc_vec_env.py", line 43, in _worker
+    remote.send((observation, reward, done, info, reset_info))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 211, in send
+    self._send_bytes(_ForkingPickler.dumps(obj))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+    self._send(header + buf)
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+    n = write(self._handle, buf)
+BrokenPipeError: [Errno 32] Broken pipe

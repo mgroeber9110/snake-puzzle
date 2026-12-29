@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8, 8b and 8c done (2026-12-29). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8e done (2026-12-29). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -332,6 +332,82 @@ Findings:
   moves. Sampling beats the most likely move because it breaks loops, as with the shape planner.
 - Passing takes 75 s on average (1.2 cm/s). In the open the network with sensors still reaches 39/40 goals.
 
+### 4.9 Finding the gap
+
+The robot is now told only the goal behind the wall, not where the gap is (`CrawlEnv(nav="goal"|"map")`). The 12
+distance sensors are read ten times a second, also during moves, and fill a 5 cm grid of the floor
+(`rubiksnake/echo_map.py`): free cells along each beam, wall cells at echoes. Echoes from the floor and from the robot
+itself are dropped (it knows its pose and shape). Three ways to use it:
+
+- **Planner:** a shortest path on that grid, unseen cells counting as free, gives the network of 4.8 (gap_all) a point
+  25 cm ahead to go to. No new training.
+- **Trained with sensors:** the grid as 24 directions (nearest wall, farthest free cell) goes into the network, which
+  sees the direction of the goal and has to work out the detour itself. 60k more moves, in two parts (30k, then
+  restarted from there with another seed).
+- **No sensors:** the blind network of 4.8 (gap_none), heading for the goal. Another 40k moves of training did not
+  change its result.
+
+40 unseen walls each, 30 cm gap, sampled moves (`sim/runs/crawl/find/*.json`):
+
+| | gap 0-30 cm to the side | gap 30-60 cm to the side (300 moves allowed) | both |
+|---|---|---|---|
+| planner on the sensor map | 33/40 | 30/40 | 63/80 |
+| trained with sensors | 22/40 | 30/40 | 52/80 |
+| no sensors | 27/40 | 23/40 | 50/80 |
+| gap_all without planner | 19/40 | | |
+
+- **Sensors plus a planner help: 63 against 50 of 80** (about 2.3 standard errors, so probably real, not certain). It is
+  as good as being told the gap (32/40 in 4.8).
+- **The network did not learn to use the map well.** During training its success at gaps stayed at 55-65 %, like the blind
+  one. One run each, with a memoryless network; a longer run or another design may do better.
+- **The blind robot does better than expected**: it slides along the wall by sampling moves until it falls through the
+  gap. A clear test of sensing would need several walls or dead ends.
+
+### 4.10 Searching for better base shapes
+
+The fast gait of the learned C is one joint spun round and round. `train/shape_search.py` tries exactly that on many
+shapes, without learning: 1,000 generated shapes (random walks, flat, compact, repeating patterns) plus L, U, C, the
+stick and the named shapes; the 28 most promising again with both turning directions from four starting orientations;
+seven of them with other friction (0.3-1.0), wedge mass (35-70 g) and servo strength (0.7-1.5 N m).
+
+*Best* is the speed of the fastest spin; *any direction* the speed toward the heading the shape serves worst with one
+spin, so 0 means it cannot go everywhere. Ranges over the four starting orientations, cm/s:
+
+| Shape | Best | Any direction | Spins that fail | Best, weakest servo (0.7 N m) |
+|---|---|---|---|---|
+| **3L1-6L3-7R1-11L1-12L1** | 6.9-8.0 | 2.1-2.8 | 0 % | 7.4 |
+| 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3 | 5.4-6.9 | 1.4-2.6 | 3 % | 6.9 |
+| 3R2-10R2 | 3.6-4.8 | 2.7-2.8 | 17 % | 3.0 |
+| L | 2.4-3.4 | 1.3-2.2 | 9 % | 2.3 |
+| C | 4.1-5.7 | 0.4-1.9 | 30 % | 2.4 |
+| stick | 2.0-2.1 | 0.9-1.1 | 0 % | 2.0 |
+
+- **Better shapes exist.** The best one is a loosely bent stick, five quarter turns from straight, with a narrowest width of
+  18 cm. It does not depend on which side it lies on, nor on friction, mass or servo strength.
+- **Open, slightly bent shapes beat compact ones.** Median best speed: about 4 cm/s for random walks and flat shapes,
+  1.4 for compact ones, whose joints are mostly blocked.
+- **Named shapes** (screening, 2 turns): Snowflake 4.2 cm/s, but only in some directions; Cobra 2.6; Cat 2.1; Wolf 0.5; the
+  Ball does not move at all (2 of 4 possible spins work, 0.01 cm/s). None can go in every direction. Wolf and Cat cannot
+  be folded from the stick with sharp edges anyway.
+
+**Steering check** (`train/spin_steer.py`): a table of the measured spins, two spins of lookahead, no learning, 40
+goals 50 cm away:
+
+| Shape | Reached | Time | Speed covered |
+|---|---|---|---|
+| 2L3-2R1-7L3-... | 40/40 | 25 s | 2.0 cm/s |
+| 3L1-6L3-7R1-11L1-12L1 | 40/40 | 31 s | 1.6 cm/s |
+| stick | 37/40 | 26 s | 1.7 cm/s |
+| C | 37/40 | 48 s | 1.0 cm/s |
+| 3R2-10R2 | 33/40 | 47 s | 1.0 cm/s |
+| L | 24/40 | 44 s | 1.1 cm/s |
+
+A full turn moves the best shape by up to 30 cm, so over 50 cm it cannot use its speed; the learned C
+is still faster there (2.6 cm/s). That is what learning on top of these shapes should improve.
+
+Limits: only single-joint spins were tried, so gaits of several joints are missed; the screening turned each joint one way
+only; the shapes were not tested at gaps.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -361,11 +437,15 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8 ✓ | T1 learned for compact shapes: single moves chosen from pose and goal, PPO with a goal-distance curriculum | section 4.6: open 50 cm 36/40 at 2.6 cm/s; 30 cm gap 8/40 |
 | 8c ✓ | Same training for the stick (`--start "" --compact 0`) | section 4.7: from scratch no progress; from the C network 18/20, 1.4 cm/s |
 | 8b ✓ | Gap: onboard sensors in the observation, trained on gaps | section 4.8: C through a 30 cm gap 32/40 (goal was 8/10); without sensors 30/40 |
-| 8d | Find the gap without a map: only the goal is given, walls differ from the map | sensors clearly better than no sensors |
+| 8d ✓ | Find the gap without a map: only the goal is given | section 4.9: planner on the sensor map 63/80, no sensors 50/80 |
+| 8e ✓ | Search for better base shapes (single-joint spins), robustness, steering without learning | section 4.10: 3L1-6L3-7R1-11L1-12L1, 7-8 cm/s, 40/40 goals |
+| 8f | RL with full freedom, starting from the best new shapes | faster than the learned C (2.6 cm/s) over 50 cm |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2026-12-29 (Marcus): search for better base shapes, including the named ones, then RL from the best (section 4.10).
+- 2026-12-29 (Marcus): the robot has to find the gap by sensing (section 4.9).
 - 2026-12-29 (Marcus): sense walls and pass gaps next, with physically plausible sensors (section 4.8).
 - 2026-12-28 (Marcus): the same training for the stick next (section 4.7).
 - 2026-12-27 (Marcus): learned move-by-move control next (section 4.6).
@@ -377,5 +457,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: step 8d, take the gap's position away, so that the robot has to find it with its sensors.
-  That is the test that shows whether the instrumentation is worth it. Alternative: T3 (pushing a box).
+- **Q1: Next?** Agreed plan: step 8f, RL with full freedom from the two best shapes, compared with the C.
+  Later: T3 (pushing a box), a harder sensing test with several walls.

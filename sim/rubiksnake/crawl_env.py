@@ -19,6 +19,12 @@ Wall sensing (`sense`, docs/real-tasks.md section 4.8) uses onboard sensors only
 
 With `gap=(narrowest, widest)` a share of the episodes has a wall with a gap between robot and goal. The robot gets
 three waypoints one after the other: 20 cm in front of the gap, 20 cm behind it, the goal 30 cm behind the wall.
+
+That is `nav="given"`. Without this hint (section 4.9) the robot is only told the final goal:
+  nav="goal"  the observation points straight to the goal, wall or not; the reward still counts the way through the gap
+  nav="map"   a planner on the robot's own echo map (echo_map.py, needs sense="all") sets the next point to go to
+`scan=True` adds the echo map around the robot to the observation (empty unless sense="all"). The distance sensors
+are then read ten times a second, also during moves.
 """
 
 from __future__ import annotations
@@ -30,6 +36,7 @@ import mujoco
 import numpy as np
 from gymnasium import spaces
 
+from .echo_map import SCAN_CHANNELS, EchoMap
 from .kinematics import forward_kinematics, twist, valid_move_mask
 from .mjcf import robot_physics
 from .notation import parse_notation
@@ -57,7 +64,13 @@ class CrawlEnv(gym.Env):
                  compact_cells: float | None = 4.5, max_steps: int = 120, obstacles=(), physics=None,
                  progress_scale: float = 10.0, goal_fn=None,
                  sense: str | None = None, gap: tuple | None = None, gap_share: float = 1.0,
-                 gap_distance=(0.33, 0.55), map_error: float = 0.0):
+                 gap_distance=(0.33, 0.55), map_error: float = 0.0, nav: str = "given", gap_side=(0.0, 0.3),
+                 scan: bool = False):
+        assert nav in ("given", "goal", "map")
+        self.nav = nav
+        self.gap_side = gap_side     # m; how far the gap is to the left or right of the robot
+        self.scan = scan
+        self.echoes = EchoMap(arena) if scan or nav == "map" else None
         assert sense in (None, "none", "load", "all")
         self.sense = sense
         self.gap = gap
@@ -85,6 +98,10 @@ class CrawlEnv(gym.Env):
         })
         if sense is not None:
             self.observation_space["sense"] = spaces.Box(-10.0, 10.0, (n, SENSE_CHANNELS), np.float32)
+        if scan:
+            self.observation_space["scan"] = spaces.Box(0.0, 10.0, (SCAN_CHANNELS,), np.float32)
+        if self.echoes is not None and sense == "all":
+            self.snake.sample_every = max(1, int(round(0.1 / self.snake.p.timestep)))
         self._peaks = np.zeros(n)
         self.wall = None
         self.action_space = spaces.Discrete(2 * n)
@@ -111,7 +128,8 @@ class CrawlEnv(gym.Env):
     def _obs(self):
         s, d = self.snake, self.snake.data
         c = self.com()
-        gx, gy = self.goal[0] - c[0], self.goal[1] - c[1]
+        goal = self.shown_goal(c)
+        gx, gy = goal[0] - c[0], goal[1] - c[1]
         h = math.atan2(gy, gx)
         cs, sn = math.cos(-h), math.sin(-h)
         rot = np.array([[cs, -sn, 0], [sn, cs, 0], [0, 0, 1]])
@@ -124,7 +142,31 @@ class CrawlEnv(gym.Env):
                 "goal": np.array([math.hypot(gx, gy) / 0.5], np.float32)}
         if self.sense is not None:
             o["sense"] = self._sense(rot)
+        if self.scan:
+            o["scan"] = self.echoes.scan(c, h)
         return o
+
+    def shown_goal(self, c):
+        """The point the network is sent to."""
+        if self.nav == "given":
+            return self.goal
+        return self.waypoints[-1] if self.nav == "goal" else self.echoes.carrot(c, self.waypoints[-1])
+
+    def _listen(self):
+        s, d = self.snake, self.snake.data
+        wedges = d.xpos[s.wedge_body].copy()
+        for w, r, n in self.read_tof():
+            self.echoes.add(wedges[w], n, r, wedges, TOF_RANGE)
+
+    def way_left(self) -> float:
+        """Distance the reward counts. Without the waypoint hint: the way through the middle of the gap."""
+        c = self.com()
+        g = self.waypoints[-1]
+        if self.nav == "given" or self.wall is None or c[1] > self.wall[1]:
+            g = self.goal if self.nav == "given" else g
+            return math.hypot(c[0] - g[0], c[1] - g[1])
+        gx, wy, _ = self.wall
+        return math.hypot(c[0] - gx, c[1] - wy) + math.hypot(g[0] - gx, g[1] - wy)
 
     def read_tof(self):
         """[(wedge, distance or None, beam direction in the world)] of the distance sensors, with noise."""
@@ -157,7 +199,9 @@ class CrawlEnv(gym.Env):
         """Wall across the arena beyond the robot, facing +y (the heading of the robot is random)."""
         rng = self.np_random
         width = float(rng.uniform(*self.gap))
-        gx = float(c[0] + rng.uniform(-0.3, 0.3))
+        lo, hi = self.gap_side
+        u = float(rng.uniform(-1, 1))
+        gx = float(c[0] + math.copysign(lo + (hi - lo) * abs(u), u))
         wy = float(c[1] + rng.uniform(*self.gap_distance))
         self._set_walls(gx, wy, width)
         off = float(rng.uniform(-1, 1)) * self.map_error if self.map_error else 0.0
@@ -184,6 +228,7 @@ class CrawlEnv(gym.Env):
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         s = self.snake
+        s.on_sample = None
         s.reset(self.start, settle=0.3)
         # random heading: turn the whole robot about the vertical through the origin, then let it settle
         yaw = float(self.np_random.uniform(0, 2 * math.pi))
@@ -217,11 +262,20 @@ class CrawlEnv(gym.Env):
         if self.wall is None:
             self.waypoints = [self.goal]
         self.has_gap = self.wall is not None
+        if self.nav != "given":
+            self.waypoints = self.waypoints[-1:]
+            self.goal = self.waypoints[0]
+        if self.echoes is not None:
+            self.echoes.clear()
+            if self.sense == "all":
+                s.on_sample = self._listen
+                for _ in range(3):
+                    self._listen()
         self.steps = 0
         self._blocked = np.zeros(2 * self.num_joints, dtype=bool)
         self._blocked_at = {}
         self._mask = self._mask_now()
-        self._dist = self.goal_distance()
+        self._dist = self.way_left()
         self.start_dist = self._dist
         return self._obs(), {"distance": self._dist}
 
@@ -249,7 +303,7 @@ class CrawlEnv(gym.Env):
             info["rescue"] = True
             reward -= 1.0
             terminated = True
-        d = self.goal_distance()
+        d = self.way_left()
         reward += self.progress_scale * (self._dist - d)
         self._dist = d
         success = False
@@ -260,8 +314,9 @@ class CrawlEnv(gym.Env):
             else:
                 self.waypoints = self.waypoints[1:]
                 self.goal = self.waypoints[0]
-                self._dist = self.goal_distance()
+                self._dist = self.way_left()
         info.update(distance=d, success=success, sim_time=s.time, gap=self.has_gap,
-                    waypoints_left=len(self.waypoints) - success)
+                    waypoints_left=len(self.waypoints) - success
+                    + (self.nav != "given" and self.has_gap and self.com()[1] < self.wall[1]))
         truncated = not terminated and self.steps >= self.max_steps
         return self._obs(), float(reward), terminated, truncated, info

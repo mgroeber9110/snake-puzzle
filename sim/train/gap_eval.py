@@ -22,8 +22,12 @@ def main():
     ap.add_argument("model")
     ap.add_argument("--sense", choices=["none", "load", "all"], help="must fit the model")
     ap.add_argument("--gap", type=float, default=0.3)
+    ap.add_argument("--gap-side", type=float, nargs=2, default=(0.0, 0.3), help="m; how far to the side the gap is")
     ap.add_argument("--map-error", type=float, default=0.0, help="m; the waypoints miss the gap sideways by up to this")
     ap.add_argument("--blindfold", action="store_true", help="feed zeros instead of the sensor readings")
+    ap.add_argument("--nav", choices=["given", "goal", "map"], default="given",
+                    help="given: waypoints at the gap; goal: only the goal; map: planner on the robot's own echo map")
+    ap.add_argument("--scan", action="store_true", help="echo map in the observation (must fit the model)")
     ap.add_argument("--open", action="store_true", help="no wall: goals 50 cm from the centre of the robot")
     ap.add_argument("--episodes", type=int, default=40)
     ap.add_argument("--first", type=int, default=0, help="number of the first episode (to split a run)")
@@ -38,7 +42,7 @@ def main():
     model = MaskablePPO.load(a.model, device="cpu")
     env = CrawlEnv(start=a.start, compact_cells=a.compact or None, max_steps=a.max_steps, arena=1.3, sense=a.sense,
                    goal_dist=(0.5, 0.5), gap=None if a.open else (a.gap, a.gap), gap_distance=(0.45, 0.45),
-                   map_error=a.map_error)
+                   map_error=a.map_error, nav=a.nav, scan=a.scan, gap_side=tuple(a.gap_side))
     s = env.snake
     res = []
     recorded = False
@@ -55,6 +59,11 @@ def main():
             y0 = env.com()
             if a.blindfold:
                 obs["sense"] = obs["sense"] * 0
+                env.snake.on_sample = None
+                if env.echoes is not None:
+                    env.echoes.clear()
+                    if a.scan:
+                        obs["scan"] = env.echoes.scan(env.com(), 0.0)
             act, _ = model.predict(obs, action_masks=env.action_masks(), deterministic=not a.sample)
             obs, _, term, trunc, info = env.step(int(act))
             c = env.com()
@@ -90,7 +99,7 @@ def main():
         json.dump(res, open(a.out, "w"), indent=0)
     ok = [r for r in res if r["reached"]]
     m = lambda k: np.mean([r[k] for r in ok]) if ok else float("nan")
-    print(f"{a.model} sense={a.sense} {'open' if a.open else f'gap {a.gap}'} {'sampled' if a.sample else 'most likely'}"
+    print(f"{a.model} sense={a.sense} nav={a.nav}{'+scan' if a.scan else ''} {f'gap side {a.gap_side} ' if tuple(a.gap_side) != (0.0, 0.3) else ''}{'open' if a.open else f'gap {a.gap}'} {'sampled' if a.sample else 'most likely'}"
           f"{f' map error {a.map_error}' if a.map_error else ''}{' blindfold' if a.blindfold else ''}: "
           f"reached {len(ok)}/{len(res)}  waypoints left when failing {np.bincount([r['waypoints_left'] for r in res if not r['reached']], minlength=4)[1:].tolist()}  "
           f"moves {m('moves'):.0f}  time {m('sim_s'):.0f} s  speed {100 * np.mean([r['travelled'] / r['sim_s'] for r in ok]) if ok else 0:.1f} cm/s  "

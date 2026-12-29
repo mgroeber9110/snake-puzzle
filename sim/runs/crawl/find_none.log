@@ -1,0 +1,85 @@
+   1024 steps  success 0.55  end dist  29.6 cm  len  81.1  rescue 0.09  73 s  gap 0.44
+   2048 steps  success 0.70  end dist  23.2 cm  len  67.4  rescue 0.07  147 s  gap 0.64
+   3072 steps  success 0.74  end dist  20.9 cm  len  67.9  rescue 0.07  215 s  gap 0.67
+   4096 steps  success 0.77  end dist  19.9 cm  len  65.3  rescue 0.07  326 s  gap 0.70
+   5120 steps  success 0.79  end dist  18.9 cm  len  64.6  rescue 0.05  457 s  gap 0.73
+   6144 steps  success 0.77  end dist  19.1 cm  len  66.7  rescue 0.05  601 s  gap 0.71
+   7168 steps  success 0.76  end dist  20.1 cm  len  68.5  rescue 0.05  740 s  gap 0.69
+   8192 steps  success 0.74  end dist  20.6 cm  len  71.5  rescue 0.04  872 s  gap 0.66
+   9216 steps  success 0.73  end dist  20.5 cm  len  74.4  rescue 0.04  1019 s  gap 0.66
+  10240 steps  success 0.73  end dist  20.7 cm  len  73.3  rescue 0.04  1151 s  gap 0.67
+  11264 steps  success 0.74  end dist  20.4 cm  len  72.9  rescue 0.04  1287 s  gap 0.66
+  12288 steps  success 0.74  end dist  20.0 cm  len  73.0  rescue 0.04  1409 s  gap 0.67
+  13312 steps  success 0.76  end dist  19.1 cm  len  71.0  rescue 0.03  1546 s  gap 0.70
+  14336 steps  success 0.76  end dist  18.7 cm  len  71.5  rescue 0.03  1648 s  gap 0.70
+  15360 steps  success 0.77  end dist  18.0 cm  len  72.0  rescue 0.03  1743 s  gap 0.71
+  16384 steps  success 0.76  end dist  18.3 cm  len  74.1  rescue 0.03  1836 s  gap 0.70
+  17408 steps  success 0.75  end dist  18.7 cm  len  75.7  rescue 0.03  1942 s  gap 0.69
+  18432 steps  success 0.74  end dist  18.9 cm  len  76.9  rescue 0.03  2042 s  gap 0.69
+  19456 steps  success 0.74  end dist  18.9 cm  len  78.4  rescue 0.02  2147 s  gap 0.69
+  20480 steps  success 0.73  end dist  19.3 cm  len  79.9  rescue 0.02  2257 s  gap 0.69
+  21504 steps  success 0.75  end dist  18.9 cm  len  78.2  rescue 0.01  2367 s  gap 0.70
+  22528 steps  success 0.76  end dist  18.6 cm  len  77.9  rescue 0.01  2471 s  gap 0.72
+  23552 steps  success 0.76  end dist  19.0 cm  len  76.9  rescue 0.02  2584 s  gap 0.72
+  24576 steps  success 0.78  end dist  18.5 cm  len  74.4  rescue 0.01  2689 s  gap 0.73
+  25600 steps  success 0.77  end dist  18.9 cm  len  75.0  rescue 0.01  2789 s  gap 0.71
+  26624 steps  success 0.77  end dist  19.1 cm  len  73.7  rescue 0.02  2901 s  gap 0.71
+  27648 steps  success 0.76  end dist  19.7 cm  len  74.6  rescue 0.02  2999 s  gap 0.70
+  28672 steps  success 0.76  end dist  20.1 cm  len  72.8  rescue 0.03  3101 s  gap 0.69
+  29696 steps  success 0.75  end dist  20.3 cm  len  74.4  rescue 0.03  3201 s  gap 0.69
+  30720 steps  success 0.73  end dist  21.3 cm  len  74.5  rescue 0.03  3302 s  gap 0.67
+  31744 steps  success 0.74  end dist  21.2 cm  len  72.7  rescue 0.04  3398 s  gap 0.67
+  32768 steps  success 0.73  end dist  22.0 cm  len  74.1  rescue 0.04  3487 s  gap 0.65
+  33792 steps  success 0.72  end dist  22.1 cm  len  74.6  rescue 0.04  3575 s  gap 0.63
+  34816 steps  success 0.70  end dist  22.8 cm  len  76.2  rescue 0.04  3668 s  gap 0.61
+  35840 steps  success 0.69  end dist  23.3 cm  len  76.1  rescue 0.05  3762 s  gap 0.59
+  36864 steps  success 0.68  end dist  23.8 cm  len  77.8  rescue 0.05  3844 s  gap 0.59
+  37888 steps  success 0.68  end dist  23.5 cm  len  77.9  rescue 0.06  3944 s  gap 0.59
+  38912 steps  success 0.67  end dist  23.5 cm  len  79.8  rescue 0.06  4037 s  gap 0.59
+  39936 steps  success 0.68  end dist  22.5 cm  len  77.8  rescue 0.06  4152 s  gap 0.59
+  40960 steps  success 0.66  end dist  23.3 cm  len  79.6  rescue 0.07  4258 s  gap 0.58
+  41984 steps  success 0.66  end dist  23.3 cm  len  78.9  rescue 0.09  4350 s  gap 0.57
+  43008 steps  success 0.66  end dist  23.2 cm  len  77.2  rescue 0.10  4459 s  gap 0.57
+  44032 steps  success 0.65  end dist  23.8 cm  len  78.3  rescue 0.10  4581 s  gap 0.56
+  45056 steps  success 0.64  end dist  24.4 cm  len  79.4  rescue 0.10  4704 s  gap 0.57
+  46080 steps  success 0.66  end dist  23.2 cm  len  75.8  rescue 0.10  4809 s  gap 0.58
+  47104 steps  success 0.68  end dist  21.9 cm  len  74.3  rescue 0.09  4904 s  gap 0.61
+  48128 steps  success 0.70  end dist  20.8 cm  len  71.1  rescue 0.08  5007 s  gap 0.63
+Process ForkServerProcess-1:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/stable_baselines3/common/vec_env/subproc_vec_env.py", line 33, in _worker
+    cmd, data = remote.recv()
+                ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 255, in recv
+    buf = self._recv_bytes()
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 435, in _recv_bytes
+    buf = self._recv(4)
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 400, in _recv
+    chunk = read(handle, remaining)
+ConnectionResetError: [Errno 104] Connection reset by peer
+Process ForkServerProcess-2:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/stable_baselines3/common/vec_env/subproc_vec_env.py", line 43, in _worker
+    remote.send((observation, reward, done, info, reset_info))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 211, in send
+    self._send_bytes(_ForkingPickler.dumps(obj))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+    self._send(header + buf)
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+    n = write(self._handle, buf)
+BrokenPipeError: [Errno 32] Broken pipe

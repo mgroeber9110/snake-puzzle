@@ -1,0 +1,322 @@
+[
+{
+"reached": true,
+"moves": 30,
+"sim_s": 31.247,
+"failed": 0,
+"lost": false,
+"travelled": 0.44526901666730356
+},
+{
+"reached": true,
+"moves": 12,
+"sim_s": 12.50699999999999,
+"failed": 0,
+"lost": false,
+"travelled": 0.49730725689062627
+},
+{
+"reached": true,
+"moves": 37,
+"sim_s": 38.548000000000016,
+"failed": 0,
+"lost": false,
+"travelled": 0.502954612002354
+},
+{
+"reached": true,
+"moves": 38,
+"sim_s": 39.5650000000001,
+"failed": 0,
+"lost": false,
+"travelled": 0.5350120876814053
+},
+{
+"reached": true,
+"moves": 7,
+"sim_s": 7.304999999999978,
+"failed": 0,
+"lost": false,
+"travelled": 0.4112676711943524
+},
+{
+"reached": true,
+"moves": 29,
+"sim_s": 30.206000000000017,
+"failed": 0,
+"lost": false,
+"travelled": 0.48290257610724263
+},
+{
+"reached": true,
+"moves": 38,
+"sim_s": 39.524999999999864,
+"failed": 0,
+"lost": false,
+"travelled": 0.5185287150241986
+},
+{
+"reached": true,
+"moves": 16,
+"sim_s": 16.67999999999995,
+"failed": 0,
+"lost": false,
+"travelled": 0.5630114009915965
+},
+{
+"reached": true,
+"moves": 12,
+"sim_s": 12.492999999999938,
+"failed": 0,
+"lost": false,
+"travelled": 0.47788833486391186
+},
+{
+"reached": true,
+"moves": 70,
+"sim_s": 72.88599999999963,
+"failed": 0,
+"lost": false,
+"travelled": 0.5717070363946599
+},
+{
+"reached": true,
+"moves": 7,
+"sim_s": 7.305000000000007,
+"failed": 0,
+"lost": false,
+"travelled": 0.4112676711943524
+},
+{
+"reached": true,
+"moves": 59,
+"sim_s": 61.44699999999989,
+"failed": 0,
+"lost": false,
+"travelled": 0.4826837996859108
+},
+{
+"reached": true,
+"moves": 10,
+"sim_s": 10.435999999999979,
+"failed": 0,
+"lost": false,
+"travelled": 0.4889514363261593
+},
+{
+"reached": true,
+"moves": 50,
+"sim_s": 52.057999999999765,
+"failed": 0,
+"lost": false,
+"travelled": 0.5080003713729936
+},
+{
+"reached": true,
+"moves": 16,
+"sim_s": 16.67999999999995,
+"failed": 0,
+"lost": false,
+"travelled": 0.5630114009915965
+},
+{
+"reached": true,
+"moves": 13,
+"sim_s": 13.54099999999994,
+"failed": 0,
+"lost": false,
+"travelled": 0.41129971609254096
+},
+{
+"reached": true,
+"moves": 10,
+"sim_s": 10.435999999999979,
+"failed": 0,
+"lost": false,
+"travelled": 0.4889514363261593
+},
+{
+"reached": true,
+"moves": 12,
+"sim_s": 12.492999999999995,
+"failed": 0,
+"lost": false,
+"travelled": 0.47788833486391186
+},
+{
+"reached": true,
+"moves": 7,
+"sim_s": 7.279000000000224,
+"failed": 0,
+"lost": false,
+"travelled": 0.5197513335976718
+},
+{
+"reached": true,
+"moves": 18,
+"sim_s": 18.737999999999943,
+"failed": 0,
+"lost": false,
+"travelled": 0.4845451344606219
+},
+{
+"reached": true,
+"moves": 37,
+"sim_s": 38.53800000000024,
+"failed": 0,
+"lost": false,
+"travelled": 0.408635470851072
+},
+{
+"reached": true,
+"moves": 15,
+"sim_s": 15.624000000000024,
+"failed": 0,
+"lost": false,
+"travelled": 0.46995910090115883
+},
+{
+"reached": true,
+"moves": 15,
+"sim_s": 15.630999999999972,
+"failed": 0,
+"lost": false,
+"travelled": 0.45254071720314926
+},
+{
+"reached": true,
+"moves": 15,
+"sim_s": 15.640999999999963,
+"failed": 0,
+"lost": false,
+"travelled": 0.4795791315626417
+},
+{
+"reached": true,
+"moves": 18,
+"sim_s": 18.750999999999976,
+"failed": 0,
+"lost": false,
+"travelled": 0.5549133301184007
+},
+{
+"reached": true,
+"moves": 13,
+"sim_s": 13.52900000000011,
+"failed": 0,
+"lost": false,
+"travelled": 0.4761461215330599
+},
+{
+"reached": true,
+"moves": 50,
+"sim_s": 52.066000000000145,
+"failed": 0,
+"lost": false,
+"travelled": 0.504552144820609
+},
+{
+"reached": true,
+"moves": 46,
+"sim_s": 47.93000000000018,
+"failed": 0,
+"lost": false,
+"travelled": 0.5811498118164456
+},
+{
+"reached": true,
+"moves": 29,
+"sim_s": 30.222999999999843,
+"failed": 0,
+"lost": false,
+"travelled": 0.5627954720873524
+},
+{
+"reached": true,
+"moves": 15,
+"sim_s": 15.640999999999963,
+"failed": 0,
+"lost": false,
+"travelled": 0.4795791315626417
+},
+{
+"reached": true,
+"moves": 29,
+"sim_s": 30.222999999999843,
+"failed": 0,
+"lost": false,
+"travelled": 0.5627954720873524
+},
+{
+"reached": true,
+"moves": 13,
+"sim_s": 13.536000000000058,
+"failed": 0,
+"lost": false,
+"travelled": 0.4779254445018031
+},
+{
+"reached": true,
+"moves": 30,
+"sim_s": 31.232000000000085,
+"failed": 0,
+"lost": false,
+"travelled": 0.5422396013554516
+},
+{
+"reached": true,
+"moves": 51,
+"sim_s": 53.10500000000047,
+"failed": 0,
+"lost": false,
+"travelled": 0.5394877680341925
+},
+{
+"reached": true,
+"moves": 12,
+"sim_s": 12.493000000000052,
+"failed": 0,
+"lost": false,
+"travelled": 0.47788833486391186
+},
+{
+"reached": true,
+"moves": 18,
+"sim_s": 18.706999999999994,
+"failed": 0,
+"lost": false,
+"travelled": 0.5347805391529191
+},
+{
+"reached": true,
+"moves": 14,
+"sim_s": 14.576000000000022,
+"failed": 0,
+"lost": false,
+"travelled": 0.4652319207488367
+},
+{
+"reached": true,
+"moves": 20,
+"sim_s": 20.847000000000094,
+"failed": 0,
+"lost": false,
+"travelled": 0.46939008766851203
+},
+{
+"reached": true,
+"moves": 23,
+"sim_s": 23.956999999999766,
+"failed": 0,
+"lost": false,
+"travelled": 0.5366360620118141
+},
+{
+"reached": true,
+"moves": 10,
+"sim_s": 10.403999999999769,
+"failed": 0,
+"lost": false,
+"travelled": 0.4650039374134808
+}
+]
