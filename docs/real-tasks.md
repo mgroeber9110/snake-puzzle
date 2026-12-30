@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8f done (2026-12-29). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8g done (2026-12-30). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -434,6 +434,37 @@ PPO as in 4.6 without the compactness rule, goals 15-50 cm, one run each:
   did not help (C 21/40, second 16/40), so the size of the goal distance is not the reason. A guess: on
   long trips they end up in shapes and positions that hardly occurred in training.
 
+### 4.12 New shapes at walls and gaps, with planned spins
+
+`rubiksnake/spins.py`, `train/spin_nav.py`. No learning. For a base shape the simulation measures once (20-35 s), for each
+side it can lie on and each spin: where the centre goes, how much the robot turns, which side it ends on, and which patch of
+floor it sweeps. A search (weighted A*) strings spins together so that no swept patch touches a wall, does the first
+spin and plans again. If no clear way exists it allows 1 cm, then 4 cm of contact.
+
+Same walls as in 4.8 and 4.9 (random heading, 40 runs each, at most 200 moves, 300 for the gap far to the side), "sensed" = walls
+only from the robot's own distance sensors (`sim/runs/shapes/nav/*.json`; first = 3L1-6L3-7R1-11L1-12L1,
+second = 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3):
+
+| Task | second | first | C | earlier best |
+|---|---|---|---|---|
+| gap 30 cm | **40/40**, 50 s | 39/40, 59 s | 39/40, 64 s | 32/40, 75 s (learned C, 4.8) |
+| gap 25 cm | **40/40**, 59 s | 32/40, 95 s | 37/40, 91 s | |
+| gap 20 cm | **35/40**, 87 s | 14/40, 125 s | 1/40 | |
+| gap 30 cm, sensed | **40/40**, 86 s | 38/40, 94 s | 39/40, 86 s | 33/40 (4.9) |
+| gap 30 cm, 30-60 cm to the side, sensed | **40/40**, 76 s | 37/40, 96 s | 36/40, 95 s | 30/40 (4.9) |
+| corner, goal 20 cm from both walls | 40/40, 31 s | 40/40, 33 s | 40/40, 66 s | |
+| goal behind a 30 cm box | 40/40, 47 s | 37/40, 50 s | 40/40, 59 s | 20/20 (stick, 4.3) |
+
+- **Planning is the main gain, the shape comes second.** The same planner takes the C from 32 to 39 of 40, and even the straight stick
+  passes the 30 cm gap in 40/40 runs (121 s), where it reached 0/10 with macros.
+- **The second shape is the best all-rounder**: fastest in every task and the only one that is reliable below 30 cm. The first,
+  best on open floor, is longer and gets stuck in narrow gaps. The C often loses its shape at 20 cm (19 of 40).
+- **The robot's own sensors are enough** for one wall with a gap: 80/80 for the second shape, only slower (it first
+  has to find out where the wall is).
+- The 3 box failures of the first shape are a flaw of the test: the box was placed 9 cm inside the robot. Without them it is 37/37.
+- Limits: exact position and orientation of the robot assumed (overhead camera, IMUs), one wall at a time, obstacles that do not move.
+  The table comes from the same simulation as the test; a real robot would have to measure its own.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -466,10 +497,12 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8d ✓ | Find the gap without a map: only the goal is given | section 4.9: planner on the sensor map 63/80, no sensors 50/80 |
 | 8e ✓ | Search for better base shapes (single-joint spins), robustness, steering without learning | section 4.10: 3L1-6L3-7R1-11L1-12L1, 7-8 cm/s, 40/40 goals |
 | 8f ✓ | RL with full freedom, starting from the best new shapes | section 4.11: 39/40 at 50 cm but slower than the C; no new shapes discovered; spin table best at 1 m |
+| 8g ✓ | New shapes at walls, gaps, corner and box, with planned spins | section 4.12: 2L3-2R1-7L3-... 40/40 at 30 and 25 cm, 35/40 at 20 cm, 80/80 with own sensors |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2026-12-30 (Marcus): the new shapes at walls and gaps next (section 4.12).
 - 2026-12-29 (Marcus): search for better base shapes, including the named ones, then RL from the best (section 4.10).
 - 2026-12-29 (Marcus): the robot has to find the gap by sensing (section 4.9).
 - 2026-12-29 (Marcus): sense walls and pass gaps next, with physically plausible sensors (section 4.8).
@@ -483,5 +516,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: T3, pushing a box, with the best new shape and its spin table. Alternatives: a network that
-  chooses whole spins instead of single moves; the new shapes at walls and gaps.
+- **Q1: Next?** Recommended: T3, pushing a box, with 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3 and planned spins. Alternatives: a maze
+  of several walls with the robot's own sensors; how exact the pose and the table must be (step toward a real robot).
