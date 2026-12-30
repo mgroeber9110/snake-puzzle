@@ -457,7 +457,7 @@ second = 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3):
 
 - **Planning is the main gain, the shape comes second.** The same planner takes the C from 32 to 39 of 40, and even the straight stick
   passes the 30 cm gap in 40/40 runs (121 s), where it reached 0/10 with macros.
-- **The second shape is the best all-rounder**: fastest in every task and the only one that is reliable below 30 cm. The first,
+- **The second shape is the best all-rounder**: fastest in every task (level with the C at the sensed 30 cm gap) and the only one that is reliable below 30 cm. The first,
   best on open floor, is longer and gets stuck in narrow gaps. The C often loses its shape at 20 cm (19 of 40).
 - **The robot's own sensors are enough** for one wall with a gap: 80/80 for the second shape, only slower (it first
   has to find out where the wall is).
