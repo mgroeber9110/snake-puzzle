@@ -27,6 +27,13 @@ def com(s):
     return (s.data.xipos[s.wedge_body] * w[:, None]).sum(0) / w.sum()
 
 
+def chain_geometry(s):
+    """(joints, 6): middle of each joint relative to the centre of mass (m) and direction of its hinge axis."""
+    pos = s.data.xipos[s.wedge_body]
+    axis = s.data.xmat[s.wedge_body[1:]].reshape(-1, 3, 3)[:, :, 1]
+    return np.concatenate([0.5 * (pos[:-1] + pos[1:]) - com(s), axis], 1)
+
+
 def can_spin(angles, joint, d):
     a = angles
     for _ in range(3):
@@ -45,7 +52,7 @@ class SpinTable:
 
         self.angles = np.asarray(angles)
         self.cell = cell
-        self.rests, self.spins, self.foot = [], [], []
+        self.rests, self.spins, self.foot, self.chain = [], [], [], []
         s = self.s = PhysicalSnake()
         s.reset(self.angles)
         self.starts = [self._state()]
@@ -55,6 +62,7 @@ class SpinTable:
         while k < len(self.starts):
             self._restore(self.starts[k])
             self.foot.append(self._grid(self._corners() - com(s)[:2]))
+            self.chain.append(chain_geometry(s))
             self.spins.append([x for x in (self._spin(k, j, d, max_rests) for j, d in todo) if x])
             k += 1
         del self.s
@@ -139,11 +147,14 @@ class Clearance:
         dy = np.maximum(np.maximum(y0 - self.y, self.y - y1), 0)
         inside = np.minimum(np.minimum(self.x - x0, x1 - self.x), np.minimum(self.y - y0, y1 - self.y))
         self.d = np.minimum(self.d, np.where(inside > 0, -inside, np.hypot(dx, dy)))
+        self._way = (None,)
         return self
 
     def add_points(self, px, py, radius=0.02):
-        for x, y in zip(px, py):
+        p = np.unique(np.stack([px, py], 1), axis=0) if len(px) else np.zeros((0, 2))
+        for x, y in p:
             self.d = np.minimum(self.d, np.hypot(self.x - x, self.y - y) - radius)
+        self._way = (None,)
         return self
 
     def at(self, p):
@@ -181,7 +192,10 @@ def plan(table: SpinTable, pose, goal, clear: Clearance, tol=0.08, margin=0.01, 
          per_spin=0.15, room=0.16):
     """pose = (x, y, heading, rest). Returns (list of (joint, dir), reached). If the goal is not reached within
     `max_nodes`, the spins toward the most promising pose found."""
-    way = clear.distance_map(goal, room)
+    key = (float(goal[0]), float(goal[1]), room)
+    if getattr(clear, "_way", (None,))[0] != key:
+        clear._way = (key, clear.distance_map(goal, room))
+    way = clear._way[1]
     if not hasattr(table, "_flat"):
         table._flat = []
         for sp in table.spins:

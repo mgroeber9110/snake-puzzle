@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8g done (2026-12-30). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8h done (2026-12-31). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -465,6 +465,55 @@ second = 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3):
 - Limits: exact position and orientation of the robot assumed (overhead camera, IMUs), one wall at a time, obstacles that do not move.
   The table comes from the same simulation as the test; a real robot would have to measure its own.
 
+### 4.13 A network taught by the planner
+
+`rubiksnake/imitate.py` (network), `train/teach_data.py` (examples), `train/teach_net.py` (training),
+`train/spin_nav.py --net` (driving in the simulation).
+
+The planner of 4.12 is the teacher: the network learns to pick the spin that the planner would do first. It sees the chain
+(position, hinge axis and angle of every joint), the direction and distance of the goal and the map the robot has at that
+moment. It does not get the spin table, so what a spin does it has to know from the examples. A spin that was just blocked is
+excluded. No search while driving.
+
+Examples need no physics (positions come from the spin table): 32,000 trips on random maps, 268,000 examples in 10 minutes
+on 4 cores, 20 minutes of training. The training has **only open floor and single walls with gaps of 28-50 cm**, a part of the
+wall unseen as with the robot's own sensors.
+
+**Same shape (2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3), new situations.** Full simulation, 40 runs each
+(`sim/runs/shapes/teach/eval/`), most likely spin:
+
+| Task | In the training? | Network | Planner |
+|---|---|---|---|
+| gap 30 cm | yes, other walls | 40/40, 43 s | 40/40, 50 s |
+| gap 30 cm, own sensors | yes, other walls | 40/40, 55 s | 40/40, 86 s |
+| gap 30 cm, 30-60 cm to the side, own sensors | yes, other walls | 40/40, 62 s | 40/40, 76 s |
+| gap 25 cm | narrower than trained | 40/40, 50 s | 40/40, 59 s |
+| gap 20 cm | narrower than trained | 30/40, 84 s (sampled 36/40, 93 s) | 35/40, 87 s |
+| goal behind a box | no | 40/40, 45 s | 40/40, 47 s |
+| goal in a corner | no | 40/40, 28 s | 40/40, 31 s |
+| two walls in a row, offset gaps of 30 cm | no | 37/40, 95 s | 38/40, 111 s |
+| two walls, own sensors | no | 38/40, 132 s | 37/40, 176 s |
+
+- **It generalizes to new obstacles as well as the planner does**, and needs somewhat less time. The likely reason for the time: the planner
+  accepts the first good enough way and plans anew after every spin; the network learned the average of many plans.
+- The robot's own sensors now go straight into a network that uses them, which reinforcement learning did not reach (4.9).
+
+**New base shapes.** A second network, started from the first, with 410,000 examples of 64 shapes (`sim/runs/shapes/teach/shapes.txt`).
+Gap of 30 cm, choices sampled (temperature 0.5), four shapes that were not in the training:
+
+| Shape | Quarter turns to the nearest trained shape | 64 shapes | control: trained on one shape | Planner with the shape's own table |
+|---|---|---|---|---|
+| 3R2-9R2-12R2 | 2 | 40/40 | 13/40 | 40/40 |
+| U (5R2-8L2) | 4 | 37/40 | 1/40 | 40/40 |
+| C (3L2-6R2-9L2) | 4 | 29/40 | 3/40 | 39/40 |
+| 3L1-6L3-7R1-11L1-12L1 | 6 | 15/40 | 0/40 | 39/40 |
+
+- **Partly.** The network learned something about how a shape moves that carries over, but it gets worse with the distance
+  to the shapes it knows. On the all-rounder, which is among the 64, it reaches 39/40.
+- More shapes in training should help. So should giving the network a short measurement of the new shape (30 s in
+  simulation), as the planner has. Not tried.
+- One training run each; at 40 runs differences of up to about 6 are within chance.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -498,10 +547,12 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8e ✓ | Search for better base shapes (single-joint spins), robustness, steering without learning | section 4.10: 3L1-6L3-7R1-11L1-12L1, 7-8 cm/s, 40/40 goals |
 | 8f ✓ | RL with full freedom, starting from the best new shapes | section 4.11: 39/40 at 50 cm but slower than the C; no new shapes discovered; spin table best at 1 m |
 | 8g ✓ | New shapes at walls, gaps, corner and box, with planned spins | section 4.12: 2L3-2R1-7L3-... 40/40 at 30 and 25 cm, 35/40 at 20 cm, 80/80 with own sensors |
+| 8h ✓ | Network taught by the planner, generalization to new obstacles and shapes | section 4.13: new obstacles as good as the planner; unseen shapes 40, 37, 29, 15 of 40 |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2026-12-31 (Marcus): teach a network with the planner and see how well it generalizes (section 4.13).
 - 2026-12-30 (Marcus): the new shapes at walls and gaps next (section 4.12).
 - 2026-12-29 (Marcus): search for better base shapes, including the named ones, then RL from the best (section 4.10).
 - 2026-12-29 (Marcus): the robot has to find the gap by sensing (section 4.9).
@@ -516,5 +567,6 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: T3, pushing a box, with 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3 and planned spins. Alternatives: a maze
-  of several walls with the robot's own sensors; how exact the pose and the table must be (step toward a real robot).
+- **Q1: Next?** Recommended: T3, pushing a box, with the planner as teacher again if planning works. Alternatives: a network for any
+  shape (hundreds of shapes in training, or a short measurement of the new one as input); robustness against errors in
+  position, friction and servos (step toward a real robot).

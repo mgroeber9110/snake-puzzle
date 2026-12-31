@@ -5,6 +5,8 @@
 Tasks: gap     the seeded walls of gap_eval.py (wall 45 cm beyond the robot, goal 30 cm behind it)
        corner  2 x 2 m arena, goal --corner m from both walls of a random corner
        box     2 x 2 m arena, a 0.3 m box halfway to a goal 0.8 m away
+       double  two walls 0.55 m apart, each with a gap of --gap m, the second gap 0.3-0.6 m to the side of the first
+With --net a trained network picks the spins (train/teach_net.py, section 4.13) instead of the search.
 The robot plans a whole sequence of spins (rubiksnake/spins.py), does the first one and plans again. A spin that gets
 blocked is turned back and not tried again from there. --sensed: the walls come from the robot's own distance sensors
 (echo_map.py) instead of the true map; the walls of the arena are always known. Goal tolerance 10 cm.
@@ -17,16 +19,17 @@ import json
 import math
 import time
 
+import mujoco
 import numpy as np
 
 from rubiksnake.crawl_env import CrawlEnv
 from rubiksnake.notation import parse_notation, to_notation
 from rubiksnake.shapes import NAMED
-from rubiksnake.spins import Clearance, SpinTable, locate, plan
+from rubiksnake.spins import Clearance, SpinTable, chain_geometry, locate, plan
 
 KNOWN = {"stick": "", "L": "7L2", "U": "5R2-8L2", "C": "3L2-6R2-9L2", **NAMED}
-ARENA = {"gap": 1.3, "corner": 1.0, "box": 1.0}
-TURN = {"gap": 0, "corner": 1, "box": 2}
+ARENA = {"gap": 1.3, "corner": 1.0, "box": 1.0, "double": 1.3}
+TURN = {"gap": 0, "corner": 1, "box": 2, "double": 3}
 
 
 def setup(a, angles, e):
@@ -45,6 +48,28 @@ def setup(a, angles, e):
         sx, sy = rng.choice([-1, 1], 2)
         goal = (float(sx * (1.0 - a.corner)), float(sy * (1.0 - a.corner)))
         env = CrawlEnv(**kw)
+    elif a.task == "double":
+        y1, y2 = -0.35, 0.2
+        x1 = float(rng.uniform(-0.4, 0.4))
+        x2 = x1 + float(rng.choice([-1, 1]) * rng.uniform(0.3, 0.6))
+        goal = (float(np.clip(x2 + rng.uniform(-0.3, 0.3), -1, 1)), 0.65)
+        lim = ARENA[a.task]
+        for x, y in ((x1, y1), (x2, y2)):
+            rects += [(-lim, y - 0.025, x - a.gap / 2, y + 0.025), (x + a.gap / 2, y - 0.025, lim, y + 0.025)]
+        env = CrawlEnv(obstacles=tuple(((x0 + x1_) / 2, (y0 + y1_) / 2, (x1_ - x0) / 2, (y1_ - y0) / 2, 0.3)
+                                       for x0, y0, x1_, y1_ in rects), **kw)
+        env.reset(seed=seed, options={"goal": goal})
+        q = env.snake.data.qpos                                    # start 45 cm in front of the first wall
+        c = env.com()
+        q[0] += x1 + rng.uniform(-0.3, 0.3) - c[0]
+        q[1] += y1 - 0.45 - c[1]
+        mujoco.mj_forward(env.snake.model, env.snake.data)
+        env.snake._run(0.3)
+        if a.sensed:
+            env.echoes.clear()
+            for _ in range(3):
+                env._listen()
+        return env, goal, rects
     else:
         h = rng.uniform(0, 2 * math.pi)
         mid, goal = 0.45 * np.array([math.cos(h), math.sin(h)]), (0.8 * math.cos(h), 0.8 * math.sin(h))
@@ -97,7 +122,15 @@ def run(a, table, angles, e, frames=False):
             h = math.atan2(D[1, 0] - D[0, 1], D[0, 0] + D[1, 1])
         c = env.com()
         clear = clearance(a, env, rects, base)
-        for margin in (0.01, -0.01, -0.04):          # tight or touching: allow slight contact
+        if a.driver is not None:
+            sc = a.driver.scores(s.angles, chain_geometry(s), c[:2], goal, clear, banned)
+            if a.temperature > 0:
+                p = np.exp((sc - sc.max()) / a.temperature)
+                b = int(a.rng.choice(len(p), p=p / p.sum()))
+            else:
+                b = int(np.argmax(sc))
+            seq, ok = [(b // 2, 1 - 2 * (b % 2))], True
+        for margin in () if a.driver is not None else (0.01, -0.01, -0.04):          # tight or touching: allow slight contact
             seq, ok = plan(table, (c[0], c[1], h, k), goal, clear, margin=margin, banned=banned)
             if ok:
                 break
@@ -131,11 +164,11 @@ def run(a, table, angles, e, frames=False):
             f[0] = round(f[0] - t00, 4)
         boxes = [[max(-ARENA[a.task] - 1.1, x0) / 2 + min(ARENA[a.task] + 1.1, x1) / 2, (y0 + y1) / 2,
                   (min(ARENA[a.task] + 1.1, x1) - max(-ARENA[a.task] - 1.1, x0)) / 2, (y1 - y0) / 2, 0.3] for x0, y0, x1, y1 in rects]
-        name = {"gap": f"Through a {100 * a.gap:.0f} cm gap", "corner": "Into a corner", "box": "Around a box"}[a.task]
+        name = {"gap": f"Through a {100 * a.gap:.0f} cm gap", "corner": "Into a corner", "box": "Around a box", "double": f"Two walls with {100 * a.gap:.0f} cm gaps"}[a.task]
         json.dump(dict(num_wedges=24, start=[int(x) for x in angles], tried=moves, moves=[m[:2] for m in moves if m[2]], frames=fr,
                        physics=dict(cell=s.p.length_unit, torque_limit=s.p.torque_limit), goal=[round(float(x), 4) for x in goal],
                        goal_tolerance=0.1, arena=ARENA[a.task], obstacles=[[round(float(v), 4) for v in b] for b in boxes],
-                       meta=dict(policy="planned spins" + (", own sensor map" if a.sensed else ""), task="crawl_to_point",
+                       meta=dict(policy=("network taught by the planner" if a.net else "planned spins") + (", own sensor map" if a.sensed else ""), task="crawl_to_point",
                                  success=r["reached"], target_name=f"{name} as {to_notation(angles)}")),
                   open(a.record, "w"), separators=(",", ":"))
     return r
@@ -144,11 +177,13 @@ def run(a, table, angles, e, frames=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shape", required=True)
-    ap.add_argument("--task", choices=["gap", "corner", "box"], default="gap")
+    ap.add_argument("--task", choices=["gap", "corner", "box", "double"], default="gap")
     ap.add_argument("--gap", type=float, default=0.3)
     ap.add_argument("--gap-side", type=float, nargs=2, default=(0.0, 0.3))
     ap.add_argument("--corner", type=float, default=0.2)
     ap.add_argument("--sensed", action="store_true")
+    ap.add_argument("--net", help="weights of a SpinNet")
+    ap.add_argument("--temperature", type=float, default=0.0, help="with --net: > 0 samples among the choices")
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--episodes", type=int, default=40)
     ap.add_argument("--max-moves", type=int, default=200)
@@ -156,14 +191,22 @@ def main():
     ap.add_argument("--out")
     a = ap.parse_args()
     angles = parse_notation(KNOWN.get(a.shape, a.shape))
-    table = SpinTable(angles)
+    a.driver, a.rng = None, np.random.default_rng(a.first)
+    if a.net:
+        import torch
+        from rubiksnake.imitate import SpinDriver, SpinNet
+        torch.set_num_threads(1)
+        net = SpinNet()
+        net.load_state_dict(torch.load(a.net))
+        a.driver = SpinDriver(net)
+    table = SpinTable(angles, max_rests=1 if a.net else 8)            # the network does not use the table
     res = [run(a, table, angles, e, bool(a.record) and e == a.first) for e in range(a.first, a.first + a.episodes)]
     if a.out:
         json.dump(res, open(a.out, "w"), indent=0)
     ok = [r for r in res if r["reached"]]
     m = lambda k, rr=ok: np.mean([r[k] for r in rr]) if rr else float("nan")
-    what = {"gap": f"gap {a.gap} side {tuple(a.gap_side)}", "corner": f"corner {a.corner}", "box": "box"}[a.task]
-    print(f"{a.shape} {what}{' sensed' if a.sensed else ''}: reached {len(ok)}/{len(res)}  {m('moves'):.0f} moves  {m('sim_s'):.0f} s  "
+    what = {"gap": f"gap {a.gap} side {tuple(a.gap_side)}", "corner": f"corner {a.corner}", "box": "box", "double": f"two walls, gaps {a.gap}"}[a.task]
+    print(f"{'NET ' + str(a.temperature) if a.net else 'PLAN'} {a.shape} {what}{' sensed' if a.sensed else ''}: reached {len(ok)}/{len(res)}  {m('moves'):.0f} moves  {m('sim_s'):.0f} s  "
           f"failed spins/run {m('failed_spins', res):.1f}  moves touching a wall {m('touching', res):.1f}  steps without full plan "
           f"{m('no_full_plan', res):.1f}  lost {sum(r['lost'] for r in res)}  start touching {sum(r['start_gap'] < 0 for r in res)}  "
           f"planning {m('think_s', res):.0f} s/run  not through {sum(r['passed'] is False for r in res)}", flush=True)
