@@ -6,6 +6,7 @@
     <meta name="description" content="The Rubik's Snake as a robot lying on the floor: replay of the physics simulation (MuJoCo) while the trained network reaches a shape.">
     <link rel="canonical" href="https://www.mgroeber.de/misc/snake6.html"/>
     <title>Rubik's Snake robot (physics replay)</title>
+    <meta name="claude:search" content="3D viewer that replays recorded physics simulations of a Rubik's Snake robot: folding into shapes, crawling to a goal, passing gaps in walls, driving around a box. Pick a run from the list, pause, scrub, change the speed, and orbit the camera. Dark page with a control panel over the 3D scene.">
     <style>
         body { margin: 0; overflow: hidden; background-color: #1a1a1a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         #canvas-container { width: 100vw; height: 100vh; }
@@ -27,6 +28,15 @@
         #info .bad { color: #f87171; font-weight: bold; }
         #info .warn { color: #fbbf24; }
         #log { font-family: monospace; font-size: 0.75rem; color: #aaa; margin-top: 8px; max-height: 160px; overflow-y: auto; white-space: pre; }
+        #more { display: none; }
+        @media (max-width: 700px) {
+            #ui { top: auto; bottom: 0; left: 0; right: 0; max-width: none; max-height: 75vh; padding: 10px 14px; border-radius: 12px 12px 0 0; }
+            #more { display: inline-block; margin-left: auto; background: #444; }
+            #ui:not(.open) :is(h1, p, label[for], input[type=file], #log) { display: none; }
+            #ui:not(.open) #info { max-height: 4.6em; overflow-y: auto; margin-top: 6px; }
+            select { font-size: 16px; }
+            button { min-height: 40px; }
+        }
         .tick { color: #4ade80; } .cross { color: #f87171; }
     </style>
 </head>
@@ -64,6 +74,7 @@
             <button id="play">Pause</button>
             <button id="restart">Restart</button>
             <label class="small" style="margin:0"><input type="checkbox" id="follow" checked> follow</label>
+            <button id="more" aria-expanded="false">More</button>
         </div>
         <div class="row"><span class="small" style="margin:0">time</span><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time"></div>
         <div class="row"><span class="small" style="margin:0">speed</span><input type="range" id="speed" min="0" max="4" step="1" value="2" aria-label="Speed"><span id="speed-label" class="small" style="margin:0">1×</span></div>
@@ -113,7 +124,7 @@
         scene.background = new THREE.Color(0x222222);
         scene.fog = new THREE.Fog(0x222222, 40, 120);
         const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
-        camera.position.set(14, 12, 16);
+        camera.position.set(14, 12, 16).multiplyScalar(innerWidth <= 700 ? 1.8 : 1);
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(innerWidth, innerHeight);
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -359,10 +370,22 @@
             state.speed = SPEEDS[+e.target.value];
             document.getElementById('speed-label').textContent = `${state.speed}×`;
         });
-        addEventListener('resize', () => {
+        // On a phone the panel covers the lower edge: move the picture up into the free part.
+        const panel = document.getElementById('ui');
+        function fit() {
             camera.aspect = innerWidth / innerHeight;
+            const covered = innerWidth <= 700 && !panel.classList.contains('open') ? panel.offsetHeight : 0;
+            if (covered) camera.setViewOffset(innerWidth, innerHeight, 0, covered / 2, innerWidth, innerHeight);
+            else camera.clearViewOffset();
             camera.updateProjectionMatrix();
             renderer.setSize(innerWidth, innerHeight);
+        }
+        addEventListener('resize', fit);
+        new ResizeObserver(fit).observe(panel);
+        document.getElementById('more').addEventListener('click', (e) => {
+            const open = panel.classList.toggle('open');
+            e.target.textContent = open ? 'Less' : 'More';
+            e.target.setAttribute('aria-expanded', open);
         });
 
         const params = new URLSearchParams(location.search);
