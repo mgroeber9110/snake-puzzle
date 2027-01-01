@@ -27,6 +27,8 @@ from rubiksnake.notation import parse_notation, to_notation
 from rubiksnake.shapes import NAMED
 from rubiksnake.spins import Clearance, SpinTable, chain_geometry, locate, plan
 
+from spin_tables import load_table
+
 KNOWN = {"stick": "", "L": "7L2", "U": "5R2-8L2", "C": "3L2-6R2-9L2", **NAMED}
 ARENA = {"gap": 1.3, "corner": 1.0, "box": 1.0, "double": 1.3}
 TURN = {"gap": 0, "corner": 1, "box": 2, "double": 3}
@@ -123,7 +125,7 @@ def run(a, table, angles, e, frames=False):
         c = env.com()
         clear = clearance(a, env, rects, base)
         if a.driver is not None:
-            sc = a.driver.scores(s.angles, chain_geometry(s), c[:2], goal, clear, banned)
+            sc = a.driver.scores(s.angles, chain_geometry(s), c[:2], goal, clear, banned, a.meas[k], h)
             if a.temperature > 0:
                 p = np.exp((sc - sc.max()) / a.temperature)
                 b = int(a.rng.choice(len(p), p=p / p.sum()))
@@ -182,6 +184,7 @@ def main():
     ap.add_argument("--gap-side", type=float, nargs=2, default=(0.0, 0.3))
     ap.add_argument("--corner", type=float, default=0.2)
     ap.add_argument("--sensed", action="store_true")
+    ap.add_argument("--tables", help="folder with tables from spin_tables.py")
     ap.add_argument("--net", help="weights of a SpinNet")
     ap.add_argument("--temperature", type=float, default=0.0, help="with --net: > 0 samples among the choices")
     ap.add_argument("--first", type=int, default=0)
@@ -194,12 +197,12 @@ def main():
     a.driver, a.rng = None, np.random.default_rng(a.first)
     if a.net:
         import torch
-        from rubiksnake.imitate import SpinDriver, SpinNet
+        from rubiksnake.imitate import SpinDriver, load_net, measurement
         torch.set_num_threads(1)
-        net = SpinNet()
-        net.load_state_dict(torch.load(a.net))
-        a.driver = SpinDriver(net)
-    table = SpinTable(angles, max_rests=1 if a.net else 8)            # the network does not use the table
+        a.driver = SpinDriver(load_net(a.net))
+    # a network without measurement does not use the table
+    table = SpinTable(angles, max_rests=1) if a.net and not a.driver.net.measured else load_table(to_notation(angles), a.tables)
+    a.meas = measurement(table) if a.net else None
     res = [run(a, table, angles, e, bool(a.record) and e == a.first) for e in range(a.first, a.first + a.episodes)]
     if a.out:
         json.dump(res, open(a.out, "w"), indent=0)

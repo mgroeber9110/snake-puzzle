@@ -55,3 +55,24 @@ def test_layout_is_free_at_the_start():
         rects, start, goal = layout(rng, ["gap", "open"], (0.28, 0.5))
         assert np.abs(start).max() <= 1.1 and np.abs(goal).max() <= 1.1
         assert known_map(rng, rects, start).at(start) > 0
+
+
+def test_measurement_turns_with_the_robot():
+    from rubiksnake.imitate import RAYS, turn_measurement
+
+    class T:
+        angles, rests = np.zeros(23), [0]
+        spins = [[dict(joint=2, dir=-1, path=np.array([[0.1, 0.0]]), turn=0.5, swept=np.array([[0.3, 0.0], [0.0, 0.1], [0.0, 0.0]]))]]
+    from rubiksnake.imitate import measurement
+    m = measurement(T)
+    assert m.shape == (1, 46, 5 + RAYS) and m[0, 5, 4] == 1 and m[0, :, 4].sum() == 1
+    x = turn_measurement(torch.as_tensor(m), torch.tensor([math.pi / 2]))[0, 5].numpy()      # robot turned to the left
+    assert np.allclose(x[:2], [0, 1], atol=1e-5) and np.allclose(x[2:5], [math.cos(0.5), math.sin(0.5), 1], atol=1e-5)
+    assert np.allclose(x[5:][[0, 2, 4, 6]], [0, 3, 1, 0], atol=1e-4)                        # ahead, left, back, right
+
+
+def test_network_with_measurement_runs():
+    from rubiksnake.imitate import RAYS
+    d = SpinDriver(SpinNet(measured=True))
+    s = d.scores(A, np.zeros((23, 6)), (0, 0), (0.5, 0.0), Clearance(1.3), meas=np.zeros((46, 5 + RAYS), np.float32), heading=0.3)
+    assert s.shape == (46,)

@@ -17,7 +17,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from rubiksnake.imitate import SpinNet, spin_mask
+from rubiksnake.imitate import SpinNet, load_net, spin_mask, turn_measurement
 
 
 class Data:
@@ -46,7 +46,9 @@ class Data:
     def batch(self, idx):
         c = {k: v[idx] for k, v in self.c.items()}
         s, k, h = c["shape"].long(), c["rest"].long(), c["rel"]
-        geo, eff = self.chain[s, k].clone(), self.effect[s, k].clone()
+        geo = self.chain[s, k].clone()
+        meas = self.effect[s, k]
+        eff = meas[..., :5].clone()
         cs, sn = torch.cos(h)[:, None], torch.sin(h)[:, None]
         for a in (geo[:, :, 0:2], geo[:, :, 3:5], eff[:, :, 0:2]):
             x, y = a[..., 0].clone(), a[..., 1].clone()
@@ -54,7 +56,8 @@ class Data:
         geo[:, :, :3] /= 0.1
         eff[:, :, :2] /= 0.1
         b = len(idx)
-        inp = (geo, self.angles[s], self.mask[s], torch.zeros(b, self.J, 2), c["dist"], c["maps"].float() / 255)
+        inp = (geo, self.angles[s], self.mask[s], torch.zeros(b, self.J, 2), c["dist"], c["maps"].float() / 255,
+               turn_measurement(meas, h) if meas.shape[-1] > 5 else None)
         return inp, c["act"].long(), c["clear"], eff
 
 
@@ -81,6 +84,7 @@ def main():
     ap.add_argument("files", nargs="+")
     ap.add_argument("--out", required=True)
     ap.add_argument("--init")
+    ap.add_argument("--measured", action="store_true", help="the measurement of the shape as an input")
     ap.add_argument("--epochs", type=float, default=8)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch", type=int, default=256)
@@ -91,9 +95,7 @@ def main():
     torch.manual_seed(a.seed)
     data = Data(a.files)
     train, val = np.flatnonzero(~data.val), torch.as_tensor(np.flatnonzero(data.val))
-    net = SpinNet()
-    if a.init:
-        net.load_state_dict(torch.load(a.init))
+    net = load_net(a.init) if a.init else SpinNet(measured=a.measured)
     print(f"{len(train)} examples, {len(val)} held back, {sum(p.numel() for p in net.parameters())} weights", flush=True)
     opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
     steps = int(a.epochs * len(train) / a.batch)

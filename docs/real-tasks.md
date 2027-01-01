@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8h done (2026-12-31). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8i done (2027-01-01). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -514,6 +514,54 @@ Gap of 30 cm, choices sampled (temperature 0.5), four shapes that were not in th
   simulation), as the planner has. Not tried.
 - One training run each; at 40 runs differences of up to about 6 are within chance.
 
+### 4.14 One network for any base shape
+
+`train/spin_tables.py` (measure many shapes), `train/teach_data.py --tables`, `train/teach_net.py --measured`,
+`train/spin_nav.py --tables --net`.
+
+Two networks, trained from scratch on the same 665,000 examples (72,000 planned trips, open floor and single walls) with **291 base
+shapes** instead of 64:
+
+- **any**: as in 4.13, it sees only the chain. What a spin does to an unknown shape it has to guess from similar shapes.
+- **any_measured**: also gets a **measurement of the shape**: for every spin from every side the robot can lie on, how far and
+  where it moves the robot, how much it turns, whether it works, and how far the robot swings out in 8 directions. That is 13
+  numbers per spin, taken from the spin table.
+
+Twelve shapes were set aside before the training (`sim/runs/shapes/teach/any_split.json`). Gap of 30 cm, full simulation, choices sampled
+(temperature 0.5), results in `sim/runs/shapes/teach/eval/any/`:
+
+| Shape (none of them in the training) | Chain only | With measurement | Planner |
+|---|---|---|---|
+| 3R2-9R2-12R2 | 40/40 | 40/40 | 40/40 |
+| U (5R2-8L2) | 28/40 | 34/40 | 40/40 |
+| C (3L2-6R2-9L2) | 34/40 | 40/40 | 39/40 |
+| 3L1-6L3-7R1-11L1-12L1 | 35/40 | 40/40 | 39/40 |
+| 3L2-9L2-11L2 | 19/20 | 18/20 | 14/20 |
+| 4L2-5L2-5R2-11L2 | 19/20 | 20/20 | 20/20 |
+| 1R2-5R2 | 17/20 | 20/20 | 20/20 |
+| 4L3-4R1-9R3-11L3 | 16/20 | 20/20 | 20/20 |
+| 2L3-5R1-6L1-6R3-8R1-10L3-10R3-11R1-12R1 | 6/20 | 20/20 | 20/20 |
+| 2R1-6R3-8R3-12L3 | 7/20 | 12/20 | 20/20 |
+| 2R3-3R3-5L1-6L1-7R3-8R3-10L1-11L1-12R3 | 3/20 | 20/20 | 20/20 |
+| 5L1-6R3-11R3 | 13/20 | 18/20 | 20/20 |
+| **Together** | **237/320 (74 %)** | **302/320 (94 %)** | **312/320 (98 %)** |
+
+On paper (1,500 trips with the 12 shapes) the network picks the planner's own spin in 21 % of the cases with the chain only and in
+58 % with the measurement. On its training shapes it is 58 % and 63 %.
+
+- **With the measurement one network drives shapes it has never seen**, nearly as well as the planner. Unlike with the
+  chain only, it is about equally good on all but one of them.
+- **More shapes alone help only in part.** The four shapes of 4.13 went from 121/160 to 137/160, but the odd new shapes stay hard: the chain
+  does not tell the network enough about how the robot will roll.
+- Weak spot: 2R1-6R3-8R3-12L3 (12/20, 4 of the failures rolled into a position the table does not know). The planner has no such trouble.
+- **Two walls in a row with own sensors, unseen shape**: network 13/20 (C) and 11/20 (3L1-6L3-7R1-11L1-12L1), planner 15/20 and
+  16/20. New shape and new situation together is harder than either.
+- On the all-rounder of 4.12, which is in the training, 36/40; the specialist of 4.13 had 40/40.
+- **Price of the measurement.** The 12 shapes rest on 2 to 8 sides, mostly 3; 46 spins of about 4 s from each side are 6 to 25 minutes of
+  spinning on a real robot, watched from above. Here it comes from the simulation that is also used for the test, so it is exact. How much error
+  it tolerates is not tested.
+- One training run each; at 20 runs differences of up to about 4 are within chance, at 40 up to about 6.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -548,11 +596,13 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8f ✓ | RL with full freedom, starting from the best new shapes | section 4.11: 39/40 at 50 cm but slower than the C; no new shapes discovered; spin table best at 1 m |
 | 8g ✓ | New shapes at walls, gaps, corner and box, with planned spins | section 4.12: 2L3-2R1-7L3-... 40/40 at 30 and 25 cm, 35/40 at 20 cm, 80/80 with own sensors |
 | 8h ✓ | Network taught by the planner, generalization to new obstacles and shapes | section 4.13: new obstacles as good as the planner; unseen shapes 40, 37, 29, 15 of 40 |
+| 8i ✓ | One network for any base shape | section 4.14: 12 unseen shapes, 302/320 with a measurement of the shape, 237/320 without, planner 312/320 |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
 - 2026-12-31 (Marcus): teach a network with the planner and see how well it generalizes (section 4.13).
+- 2027-01-01 (Marcus): one network for any base shape, with more shapes and with a short measurement (section 4.14).
 - 2026-12-30 (Marcus): the new shapes at walls and gaps next (section 4.12).
 - 2026-12-29 (Marcus): search for better base shapes, including the named ones, then RL from the best (section 4.10).
 - 2026-12-29 (Marcus): the robot has to find the gap by sensing (section 4.9).
@@ -567,6 +617,6 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: T3, pushing a box, with the planner as teacher again if planning works. Alternatives: a network for any
-  shape (hundreds of shapes in training, or a short measurement of the new one as input); robustness against errors in
-  position, friction and servos (step toward a real robot).
+- **Q1: Next?** Recommended: robustness against errors in position, friction, servos and in the measurement of the shape (step toward a
+  real robot), because 4.13 and 4.14 assume exact values. Alternatives: T3, pushing a box, with the planner as teacher again;
+  one network for new shapes and new situations together (two walls, own sensors).

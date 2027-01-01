@@ -16,9 +16,10 @@ import time
 
 import numpy as np
 
-from rubiksnake.imitate import SpinDriver, SpinNet, patches
-from rubiksnake.notation import parse_notation
-from rubiksnake.spins import Clearance, SpinTable, plan
+from rubiksnake.imitate import RAYS, SpinDriver, load_net, measurement, patches
+from rubiksnake.spins import Clearance, plan
+
+from spin_tables import load_table
 
 ARENA = 1.3
 
@@ -98,18 +99,17 @@ def main():
     ap.add_argument("--layouts", nargs="+", default=["gap", "gap", "gap", "open"])
     ap.add_argument("--gaps", type=float, nargs=2, default=(0.28, 0.5))
     ap.add_argument("--driver")
+    ap.add_argument("--tables", help="folder with tables from spin_tables.py")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     import torch
     torch.set_num_threads(1)
     rng = np.random.default_rng(a.seed)
-    tables = [SpinTable(parse_notation(s)) for s in a.shapes]
+    tables = [load_table(s, a.tables) for s in a.shapes]
     driver = None
     if a.driver:
-        net = SpinNet()
-        net.load_state_dict(torch.load(a.driver))
-        driver = SpinDriver(net)
+        driver = SpinDriver(load_net(a.driver))
     rows = dict(shape=[], rest=[], rel=[], dist=[], maps=[], act=[], clear=[], reached=[])
 
     def add(i, pose, goal, clear, act, ok):
@@ -170,7 +170,7 @@ def main():
                 chain = table.chain[pose[3]].copy()
                 R = np.array([[c, -s], [s, c]])
                 chain[:, :2], chain[:, 3:5] = chain[:, :2] @ R.T, chain[:, 3:5] @ R.T
-                sc = driver.scores(table.angles, chain, pose[:2], goal, clear)
+                sc = driver.scores(table.angles, chain, pose[:2], goal, clear, meas=measurement(table)[pose[3]], heading=pose[2])
                 seq, ok = teacher(table, pose, goal, clear)
                 if not seq:
                     break
@@ -183,12 +183,11 @@ def main():
             print(f"{done} plans, {len(rows['act'])} examples, {time.time() - t:.0f} s", flush=True)
     n = max(len(t.rests) for t in tables)
     J = len(tables[0].angles)
-    chain, effect = np.zeros((len(tables), n, J, 6), np.float32), np.zeros((len(tables), n, 2 * J, 5), np.float32)
+    chain, effect = np.zeros((len(tables), n, J, 6), np.float32), np.zeros((len(tables), n, 2 * J, 5 + RAYS), np.float32)
     for i, tb in enumerate(tables):
         for k in range(len(tb.rests)):
             chain[i, k] = tb.chain[k]
-            for sp in tb.spins[k]:
-                effect[i, k, 2 * sp["joint"] + (1 - sp["dir"]) // 2] = (*sp["path"][-1], math.cos(sp["turn"]), math.sin(sp["turn"]), 1)
+        effect[i, :len(tb.rests)] = measurement(tb)
     np.savez(a.out, notations=np.array(a.shapes), angles=np.array([t.angles for t in tables]), chain=chain, effect=effect,
              **{k: np.array(v, dtype={"rel": np.float32, "dist": np.float32}.get(k)) for k, v in rows.items()})
     print("saved", len(rows["act"]), "examples;", f"goal reached in the plan: {np.mean(rows['reached']):.2f}")
