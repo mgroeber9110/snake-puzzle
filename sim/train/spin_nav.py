@@ -6,6 +6,7 @@ Tasks: gap     the seeded walls of gap_eval.py (wall 45 cm beyond the robot, goa
        corner  2 x 2 m arena, goal --corner m from both walls of a random corner
        box     2 x 2 m arena, a 0.3 m box halfway to a goal 0.8 m away
        double  two walls 0.55 m apart, each with a gap of --gap m, the second gap 0.3-0.6 m to the side of the first
+--errors: the robot differs from the ideal one of the table and the map (rubiksnake/errors.py, section 4.15).
 With --net a trained network picks the spins (train/teach_net.py, section 4.13) instead of the search.
 The robot plans a whole sequence of spins (rubiksnake/spins.py), does the first one and plans again. A spin that gets
 blocked is turned back and not tried again from there. --sensed: the walls come from the robot's own distance sensors
@@ -23,6 +24,7 @@ import mujoco
 import numpy as np
 
 from rubiksnake.crawl_env import CrawlEnv
+from rubiksnake.errors import LEVELS, Robot, learn, rotate
 from rubiksnake.notation import parse_notation, to_notation
 from rubiksnake.shapes import NAMED
 from rubiksnake.spins import Clearance, SpinTable, chain_geometry, locate, plan
@@ -38,7 +40,7 @@ def setup(a, angles, e):
     """(environment after reset, goal, rectangles of the obstacles)"""
     rects, seed = [], 100_000 + e
     kw = dict(start=to_notation(angles), compact_cells=None, max_steps=10_000, sense="all" if a.sensed else None,
-              nav="map" if a.sensed else "given", arena=ARENA[a.task])
+              nav="map" if a.sensed else "given", arena=ARENA[a.task], robot=a.robot)
     if a.task == "gap":
         env = CrawlEnv(gap=(a.gap, a.gap), gap_distance=(0.45, 0.45), gap_side=tuple(a.gap_side), **kw)
         env.reset(seed=seed)
@@ -89,6 +91,11 @@ def clearance(a, env, rects, base):
 
 
 def run(a, table, angles, e, frames=False):
+    a.robot = Robot(LEVELS[a.errors], e)
+    if a.clearance is not None:
+        a.robot.physics["shrink"] = a.clearance / 40
+    table = a.robot.measured(table)
+    meas = a.measurement(table) if a.driver is not None else None
     env, goal, rects = setup(a, angles, e)
     s = env.snake
     base = Clearance(ARENA[a.task])
@@ -114,6 +121,7 @@ def run(a, table, angles, e, frames=False):
         return ok
 
     there = lambda: math.dist(env.com()[:2], goal) < 0.1
+    last, count = None, {}
     while len(moves) < a.max_moves and not there() and not lost:
         t = time.time()
         k, h = locate(table.rests, s.data.xmat[s.wedge_body[0]].reshape(3, 3))
@@ -122,10 +130,15 @@ def run(a, table, angles, e, frames=False):
             k = int(np.argmax(up))
             D = s.data.xmat[s.wedge_body[0]].reshape(3, 3) @ table.rests[k].T
             h = math.atan2(D[1, 0] - D[0, 1], D[0, 0] + D[1, 1])
-        c = env.com()
+        dx, dy, dh = a.robot.look()                     # what the robot believes
+        c = env.com() + (dx, dy, 0)
+        h += dh
+        if a.learn and last and learn(table, *last, (c[0], c[1], h), count) and a.driver is not None:
+            meas = a.measurement(table)
         clear = clearance(a, env, rects, base)
         if a.driver is not None:
-            sc = a.driver.scores(s.angles, chain_geometry(s), c[:2], goal, clear, banned, a.meas[k], h)
+            sc = a.driver.scores(s.angles, np.concatenate([rotate(x, dh) for x in np.split(chain_geometry(s), 2, 1)], 1), c[:2], goal, clear, banned,
+                                 meas[k], h)
             if a.temperature > 0:
                 p = np.exp((sc - sc.max()) / a.temperature)
                 b = int(a.rng.choice(len(p), p=p / p.sum()))
@@ -141,7 +154,7 @@ def run(a, table, angles, e, frames=False):
         if not seq:
             break
         j, d = seq[0]
-        done = 0
+        done, last = 0, None
         while done < 4 and turn(j, d):
             done += 1
             if there():
@@ -156,6 +169,7 @@ def run(a, table, angles, e, frames=False):
             lost = not np.array_equal(s.angles, angles)
         elif done == 4:
             banned = set()
+            last = k, j, d, (c[0], c[1], h)
     r = dict(episode=e, reached=bool(there() and not lost), moves=len(moves), sim_s=round(s.time - t0, 1), failed_spins=failed,
              touching=touch, no_full_plan=unplanned, lost=bool(lost), end_dist=round(math.dist(env.com()[:2], goal), 3),
              start_dist=round(math.dist(c0, goal), 3), start_gap=round(start_gap, 3), think_s=round(think, 1),
@@ -187,6 +201,9 @@ def main():
     ap.add_argument("--tables", help="folder with tables from spin_tables.py")
     ap.add_argument("--net", help="weights of a SpinNet")
     ap.add_argument("--temperature", type=float, default=0.0, help="with --net: > 0 samples among the choices")
+    ap.add_argument("--errors", choices=list(LEVELS), default="none")
+    ap.add_argument("--clearance", type=float, help="mm by which every face of a wedge is moved inward (default 0.08)")
+    ap.add_argument("--learn", action="store_true", help="correct the table by every spin that was done")
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--episodes", type=int, default=40)
     ap.add_argument("--max-moves", type=int, default=200)
@@ -199,17 +216,16 @@ def main():
         import torch
         from rubiksnake.imitate import SpinDriver, load_net, measurement
         torch.set_num_threads(1)
-        a.driver = SpinDriver(load_net(a.net))
+        a.driver, a.measurement = SpinDriver(load_net(a.net)), measurement
     # a network without measurement does not use the table
     table = SpinTable(angles, max_rests=1) if a.net and not a.driver.net.measured else load_table(to_notation(angles), a.tables)
-    a.meas = measurement(table) if a.net else None
     res = [run(a, table, angles, e, bool(a.record) and e == a.first) for e in range(a.first, a.first + a.episodes)]
     if a.out:
         json.dump(res, open(a.out, "w"), indent=0)
     ok = [r for r in res if r["reached"]]
     m = lambda k, rr=ok: np.mean([r[k] for r in rr]) if rr else float("nan")
     what = {"gap": f"gap {a.gap} side {tuple(a.gap_side)}", "corner": f"corner {a.corner}", "box": "box", "double": f"two walls, gaps {a.gap}"}[a.task]
-    print(f"{'NET ' + str(a.temperature) if a.net else 'PLAN'} {a.shape} {what}{' sensed' if a.sensed else ''}: reached {len(ok)}/{len(res)}  {m('moves'):.0f} moves  {m('sim_s'):.0f} s  "
+    print(f"{'NET ' + str(a.temperature) if a.net else 'PLAN'} {a.shape} {what}{' sensed' if a.sensed else ''} errors {a.errors}{'' if a.clearance is None else f' clearance {a.clearance} mm'}{' learn' if a.learn else ''}: reached {len(ok)}/{len(res)}  {m('moves'):.0f} moves  {m('sim_s'):.0f} s  "
           f"failed spins/run {m('failed_spins', res):.1f}  moves touching a wall {m('touching', res):.1f}  steps without full plan "
           f"{m('no_full_plan', res):.1f}  lost {sum(r['lost'] for r in res)}  start touching {sum(r['start_gap'] < 0 for r in res)}  "
           f"planning {m('think_s', res):.0f} s/run  not through {sum(r['passed'] is False for r in res)}", flush=True)

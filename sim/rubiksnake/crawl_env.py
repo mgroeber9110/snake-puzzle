@@ -37,6 +37,7 @@ import numpy as np
 from gymnasium import spaces
 
 from .echo_map import SCAN_CHANNELS, EchoMap
+from .errors import rotate
 from .kinematics import forward_kinematics, twist, valid_move_mask
 from .mjcf import robot_physics
 from .notation import parse_notation
@@ -65,7 +66,7 @@ class CrawlEnv(gym.Env):
                  progress_scale: float = 10.0, goal_fn=None,
                  sense: str | None = None, gap: tuple | None = None, gap_share: float = 1.0,
                  gap_distance=(0.33, 0.55), map_error: float = 0.0, nav: str = "given", gap_side=(0.0, 0.3),
-                 scan: bool = False, look_ahead: float | None = None):
+                 scan: bool = False, look_ahead: float | None = None, robot=None):
         assert nav in ("given", "goal", "map")
         self.nav = nav
         self.gap_side = gap_side     # m; how far the gap is to the left or right of the robot
@@ -86,8 +87,11 @@ class CrawlEnv(gym.Env):
         self.max_steps = max_steps
         self.progress_scale = progress_scale
         self.goal_fn = goal_fn       # rng, (x, y) of the robot -> goal; default: random direction, goal_dist away
+        self.robot = robot           # errors.Robot: differs from the ideal robot and is wrong about its pose
         self.snake = PhysicalSnake(physics=physics or robot_physics(arena=arena, obstacles=tuple(obstacles),
-                                                                       gap_walls=gap is not None))
+                                                                       gap_walls=gap is not None, **(robot.physics if robot else {})))
+        if robot:
+            robot.bend(self.snake.model)
         n = self.snake.num_joints
         self.num_joints = n
         self.observation_space = spaces.Dict({
@@ -160,8 +164,13 @@ class CrawlEnv(gym.Env):
     def _listen(self):
         s, d = self.snake, self.snake.data
         wedges = d.xpos[s.wedge_body].copy()
+        turn = 0.0
+        if self.robot is not None:                  # the echoes go where the robot believes to be
+            dx, dy, turn = self.robot.look()
+            c = self.com()
+            wedges = rotate(wedges - c, turn) + c + (dx, dy, 0)
         for w, r, n in self.read_tof():
-            self.echoes.add(wedges[w], n, r, wedges, TOF_RANGE)
+            self.echoes.add(wedges[w], rotate(n, turn) if turn else n, r, wedges, TOF_RANGE)
 
     def way_left(self) -> float:
         """Distance the reward counts. Without the waypoint hint: the way through the middle of the gap."""

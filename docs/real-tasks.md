@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8i done (2027-01-01). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8j done (2027-01-01). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -562,6 +562,73 @@ On paper (1,500 trips with the 12 shapes) the network picks the planner's own sp
   it tolerates is not tested.
 - One training run each; at 20 runs differences of up to about 4 are within chance, at 40 up to about 6.
 
+### 4.15 Realistic errors
+
+`rubiksnake/errors.py` (the errors), `train/spin_nav.py --errors`, `train/offset_clearance.py`.
+
+So far the robot was exactly the one in the spin table and knew exactly where it was. Here the table stays the one of the ideal robot, and the
+robot that drives differs from it, drawn anew in every run. Gap of 30 cm, two shapes (all-rounder 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3 and
+3L1-6L3-7R1-11L1-12L1, which the network never saw), 20 runs each, so 40 per number; network `any_measured.pt`. Sizes are standard deviations and
+my estimates of hobby parts, not measured on hardware. Results in `sim/runs/shapes/teach/eval/errors/`.
+
+| Error | Network | Planner |
+|---|---|---|
+| none | 38/40 | 39/40 |
+| position and heading off by 1 cm / 3° | 35/40 | 40/40 |
+| 3 cm / 10° | 38/40 | 39/40 |
+| 5 cm / 20° | 40/40 | 35/40 |
+| floor friction 0.3 or 1.0 instead of 0.5 | 37 and 36/40 | 40 and 38/40 |
+| wedges rub on each other (friction 0.2) | 37/40 | 40/40 |
+| measured effect of a spin off by 1 cm / 4° | 39/40 | 38/40 |
+| 3 cm / 12° | 33/40 | 22/40 |
+| 6 cm / 25° | 19/40 | 5/40 |
+| weak servos (1.0 instead of 1.5 N m, half as stiff, wedges 60 g) | 27/40 | 27/40 |
+| zero of every servo off by 1° | 31/40 | 18/40 |
+| 2° | 9/40 | 4/40 |
+| 4° | 2/40 | 0/40 |
+| all together, mild (1 cm / 3°, 1 cm / 4°, 1°, some friction) | 20/40 | 11/40 |
+| all together, strong (3 cm / 10°, 3 cm / 12°, 2°, weak servos, random friction) | 3/40 | 0/40 |
+
+**Where it breaks: crooked servos.** The model so far had 0.16 mm between neighbouring wedges. A robot that is slightly crooked at 23 joints then
+hits itself in many spins. The remedy is space. Every wedge face moved inward, spins of ten random robots and both shapes that still work (of 160):
+
+| Space between two faces | zeros off by 1° | 2° | 4° |
+|---|---|---|---|
+| 0.16 mm (so far) | 117 | 94 | 66 |
+| 0.5 mm | 155 | 135 | 90 |
+| 1 mm | 158 | 153 | 126 |
+| 2 mm | 159 | 158 | 151 |
+| 3 mm | 160 | 158 | 157 |
+
+Driving with more space:
+
+| Error | Space | Network | Planner |
+|---|---|---|---|
+| servo zeros 2° | 1 mm | 39/40 | 34/40 |
+| servo zeros 4° | 1 mm | 25/40 | 14/40 |
+| servo zeros 4° | 2 mm | 33/40 | 29/40 |
+| weak servos | 1 mm | 39/40 | 38/40 |
+| all together, mild | 1 mm | 34/40 | 37/40 |
+| all together, strong | 1 mm | 29/40 | 14/40 |
+| all together, strong | 2 mm | 25/40 | 16/40 |
+| own sensors, no errors | 0.16 mm | 36/40 | 40/40 |
+| own sensors, 3 cm / 10° | 0.16 mm | 34/40 | 37/40 |
+| own sensors, all together, strong | 1 mm | 24/40 | 4/40 |
+
+- **For a real robot: 1 to 2 mm of space between the wedges, servo zeros set to about 2°.** Then 1.0 N m servos are also enough here. Wedges
+  printed without space would be the first thing to fail.
+- **Position and floor are uncritical.** The robot looks again after every spin, so errors do not add up. Most of a position error that changes at every look
+  averages out.
+- **With strong errors the network is clearly better than the planner** (29 against 14 of 40, with own sensors 24 against 4), although it was
+  never trained with errors. A likely reason: the planner trusts a wrong table and can repeat the same useless spin, while the network
+  draws among several good ones. Not checked separately.
+- **Correcting the table while driving** (`--learn`: after every spin the robot averages in what it saw) helps when only the
+  measurement is wrong: 3 cm / 12° network 33 to 38, planner 22 to 32; 6 cm / 25° network 19 to 30, planner 5 to 16 of 40. With all strong
+  errors it changes nothing (29 and 14), because the robot then sees the effect of a spin no better than it knew it.
+- Not covered: play in the gears, a robot that gets stuck for good or has to recover its shape (counted as failed here), slopes and steps, delays.
+  A run counts as reached when the robot truly comes within 10 cm of the goal.
+- At 40 runs differences of up to about 6 are within chance.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -597,12 +664,14 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8g ✓ | New shapes at walls, gaps, corner and box, with planned spins | section 4.12: 2L3-2R1-7L3-... 40/40 at 30 and 25 cm, 35/40 at 20 cm, 80/80 with own sensors |
 | 8h ✓ | Network taught by the planner, generalization to new obstacles and shapes | section 4.13: new obstacles as good as the planner; unseen shapes 40, 37, 29, 15 of 40 |
 | 8i ✓ | One network for any base shape | section 4.14: 12 unseen shapes, 302/320 with a measurement of the shape, 237/320 without, planner 312/320 |
+| 8j ✓ | Realistic errors | section 4.15: needs 1-2 mm between the wedges; then with all strong errors network 29/40, planner 14/40 |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
 - 2026-12-31 (Marcus): teach a network with the planner and see how well it generalizes (section 4.13).
 - 2027-01-01 (Marcus): one network for any base shape, with more shapes and with a short measurement (section 4.14).
+- 2027-01-01 (Marcus): test with realistic errors (section 4.15).
 - 2026-12-30 (Marcus): the new shapes at walls and gaps next (section 4.12).
 - 2026-12-29 (Marcus): search for better base shapes, including the named ones, then RL from the best (section 4.10).
 - 2026-12-29 (Marcus): the robot has to find the gap by sensing (section 4.9).
@@ -617,6 +686,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: robustness against errors in position, friction, servos and in the measurement of the shape (step toward a
-  real robot), because 4.13 and 4.14 assume exact values. Alternatives: T3, pushing a box, with the planner as teacher again;
-  one network for new shapes and new situations together (two walls, own sensors).
+- **Q1: Next?** Recommended: train the network with errors, since it already beats the planner there without having seen any. Alternatives: T3, pushing
+  a box; checking the wedge design for a real robot (space, servo size, weight) in the simulation.

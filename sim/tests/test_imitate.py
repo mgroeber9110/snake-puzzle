@@ -1,6 +1,7 @@
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -76,3 +77,36 @@ def test_network_with_measurement_runs():
     d = SpinDriver(SpinNet(measured=True))
     s = d.scores(A, np.zeros((23, 6)), (0, 0), (0.5, 0.0), Clearance(1.3), meas=np.zeros((46, 5 + RAYS), np.float32), heading=0.3)
     assert s.shape == (46,)
+
+
+def test_robot_errors():
+    import copy
+
+    from rubiksnake.errors import Errors, Robot, learn, rotate
+    table = SimpleNamespace(spins=[[dict(joint=3, dir=1, path=np.array([[0.01, 0], [0.02, 0], [0.03, 0], [0.04, 0]]), turn=0.1,
+                                         rest=0, swept=np.zeros((2, 2)))]])
+    exact = Robot(Errors(), 1)
+    assert not exact.look().any() and not exact.offsets.any()
+    assert np.array_equal(exact.measured(table).spins[0][0]["path"], table.spins[0][0]["path"])
+    r = Robot(Errors(pose=(0.03, 0.1), measure=(0.02, 0.1), offset=0.03), 1)
+    assert np.array_equal(r.offsets, Robot(Errors(offset=0.03), 1).offsets) and not np.array_equal(r.look(), r.look())
+    t = r.measured(copy.copy(table))
+    assert np.abs(t.spins[0][0]["path"][-1] - (0.04, 0)).max() > 1e-4 and table.spins[0][0]["path"][-1][0] == 0.04
+    # exact observations of the spin, at any heading, pull the wrong measurement to the true value
+    count, before = {}, np.array([0.3, -0.2, 2.0])
+    after = np.append(before[:2] + rotate(np.array([0.04, 0.0]), 2.0), 2.1)
+    for _ in range(200):
+        assert learn(t, 0, 3, 1, before, after, count)
+    assert np.allclose(t.spins[0][0]["path"][-1], (0.04, 0), atol=1e-3) and abs(t.spins[0][0]["turn"] - 0.1) < 5e-3
+    assert not learn(t, 0, 4, 1, before, after, count)
+
+
+def test_servo_offsets_bend_the_robot_but_not_the_encoders():
+    from rubiksnake.errors import Errors, Robot
+    from rubiksnake.mjcf import robot_physics
+    from rubiksnake.robot import PhysicalSnake
+    s = PhysicalSnake(physics=robot_physics(shrink=0.0125))
+    Robot(Errors(offset=0.03), 2).bend(s.model)
+    s.reset(np.zeros(23, int), settle=0.3)
+    assert s.joint_error() < 0.05
+    assert np.ptp(s.data.xmat[s.wedge_body].reshape(-1, 3, 3)[::2, 2, 2]) > 1e-3
