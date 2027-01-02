@@ -25,6 +25,7 @@ import numpy as np
 
 from rubiksnake.crawl_env import CrawlEnv
 from rubiksnake.errors import LEVELS, Robot, learn, rotate
+from rubiksnake.kinematics import is_valid, twist
 from rubiksnake.notation import parse_notation, to_notation
 from rubiksnake.shapes import NAMED
 from rubiksnake.spins import Clearance, SpinTable, chain_geometry, locate, plan
@@ -120,6 +121,30 @@ def run(a, table, angles, e, frames=False):
         touch += any(s.model.geom(g).name.startswith("box") for c in s.data.contact[: s.data.ncon] for g in (c.geom1, c.geom2))
         return ok
 
+    def recover(j):
+        """Stuck in the middle of a spin of joint j: wind it back either way round; if it is jammed, first move another joint
+        by a quarter turn to make room, and put that one back afterwards."""
+        nonlocal recovered
+
+        def home(i):
+            for d in (1, -1):
+                while s.angles[i] != angles[i] and turn(i, d):
+                    pass
+
+        fine = lambda: np.array_equal(s.angles, angles) and s.joint_error() <= s.p.max_drift
+        for _ in range(8):
+            home(j)
+            if fine():
+                recovered += 1
+                return True
+            i, d = int(a.rng.integers(len(angles))), int(a.rng.choice([-1, 1]))
+            if i != j and is_valid(twist(s.angles, i, d)):
+                turn(i, d)
+                home(j)
+                home(i)
+        return fine()
+
+    recovered = 0
     there = lambda: math.dist(env.com()[:2], goal) < 0.1
     last, count = None, {}
     while len(moves) < a.max_moves and not there() and not lost:
@@ -160,18 +185,20 @@ def run(a, table, angles, e, frames=False):
             if there():
                 break
         if s.joint_error() > s.p.max_drift:
-            lost = True
+            lost = not (a.recover and recover(j))
+            failed += 1
+            banned.add((j, d))
         elif done < 4 and not there():
             failed += 1
             banned.add((j, d))
             for _ in range(done):
                 turn(j, -d)
-            lost = not np.array_equal(s.angles, angles)
+            lost = not np.array_equal(s.angles, angles) and not (a.recover and recover(j))
         elif done == 4:
             banned = set()
             last = k, j, d, (c[0], c[1], h)
     r = dict(episode=e, reached=bool(there() and not lost), moves=len(moves), sim_s=round(s.time - t0, 1), failed_spins=failed,
-             touching=touch, no_full_plan=unplanned, lost=bool(lost), end_dist=round(math.dist(env.com()[:2], goal), 3),
+             touching=touch, no_full_plan=unplanned, lost=bool(lost), recovered=recovered, end_dist=round(math.dist(env.com()[:2], goal), 3),
              start_dist=round(math.dist(c0, goal), 3), start_gap=round(start_gap, 3), think_s=round(think, 1),
              passed=bool(env.com()[1] > env.wall[1]) if env.wall else None)
     if frames:
@@ -203,6 +230,7 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.0, help="with --net: > 0 samples among the choices")
     ap.add_argument("--errors", choices=list(LEVELS), default="none")
     ap.add_argument("--clearance", type=float, help="mm by which every face of a wedge is moved inward (default 0.08)")
+    ap.add_argument("--recover", action="store_true", help="try to get back into the base shape instead of giving up")
     ap.add_argument("--learn", action="store_true", help="correct the table by every spin that was done")
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--episodes", type=int, default=40)
@@ -225,7 +253,7 @@ def main():
     ok = [r for r in res if r["reached"]]
     m = lambda k, rr=ok: np.mean([r[k] for r in rr]) if rr else float("nan")
     what = {"gap": f"gap {a.gap} side {tuple(a.gap_side)}", "corner": f"corner {a.corner}", "box": "box", "double": f"two walls, gaps {a.gap}"}[a.task]
-    print(f"{'NET ' + str(a.temperature) if a.net else 'PLAN'} {a.shape} {what}{' sensed' if a.sensed else ''} errors {a.errors}{'' if a.clearance is None else f' clearance {a.clearance} mm'}{' learn' if a.learn else ''}: reached {len(ok)}/{len(res)}  {m('moves'):.0f} moves  {m('sim_s'):.0f} s  "
+    print(f"{'NET ' + str(a.temperature) if a.net else 'PLAN'} {a.shape} {what}{' sensed' if a.sensed else ''} errors {a.errors}{'' if a.clearance is None else f' clearance {a.clearance} mm'}{' learn' if a.learn else ''}{' recover' if a.recover else ''}: reached {len(ok)}/{len(res)}  {m('moves'):.0f} moves  {m('sim_s'):.0f} s  "
           f"failed spins/run {m('failed_spins', res):.1f}  moves touching a wall {m('touching', res):.1f}  steps without full plan "
           f"{m('no_full_plan', res):.1f}  lost {sum(r['lost'] for r in res)}  start touching {sum(r['start_gap'] < 0 for r in res)}  "
           f"planning {m('think_s', res):.0f} s/run  not through {sum(r['passed'] is False for r in res)}", flush=True)

@@ -110,3 +110,16 @@ def test_servo_offsets_bend_the_robot_but_not_the_encoders():
     s.reset(np.zeros(23, int), settle=0.3)
     assert s.joint_error() < 0.05
     assert np.ptp(s.data.xmat[s.wedge_body].reshape(-1, 3, 3)[::2, 2, 2]) > 1e-3
+
+
+def test_wrong_measurement_for_training():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "train"))
+    from teach_net import wrong
+    torch.manual_seed(0)
+    m = torch.zeros(2000, 2, 29)
+    m[:, 0, :5] = torch.tensor([0.1, 0.0, 1.0, 0.0, 1.0])
+    m[:, 0, 5:] = 0.2
+    w = wrong(m)
+    assert not w[:, 1].any() and (w[:, 0, 4] == 1).all()                       # spins that do not work stay empty
+    assert torch.allclose(w[:, 0, 2] ** 2 + w[:, 0, 3] ** 2, torch.ones(2000), atol=1e-5)
+    assert abs(float(w[:, 0, 0].mean()) - 0.1) < 0.003 and 0.02 < float(w[:, 0, 0].std()) < 0.032

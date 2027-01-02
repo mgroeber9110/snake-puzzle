@@ -2,6 +2,8 @@
 
     python train/teach_net.py /tmp/d*.npz --out runs/shapes/teach/one.pt [--init net.pt] [--epochs 8]
 
+--errors: the measurement the network gets is wrong by up to 1.5 times the "strong" errors of errors.py, new for every example
+(for the position see teach_data.py --errors).
 Holds back the last 5 % of every file (whole plans, so no neighbours of training examples) and prints for them how
 often the network's first choice is the planner's (and among its first 3), and how often its first choice would touch a wall.
 """
@@ -17,11 +19,26 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from rubiksnake.errors import LEVELS
 from rubiksnake.imitate import SpinNet, load_net, spin_mask, turn_measurement
 
 
+def wrong(meas, scale=1.5):
+    """meas (B, spins, 5 + RAYS) as a robot with errors would have measured it (as errors.Robot.measured), size drawn per row."""
+    p, h = LEVELS["strong"].measure
+    B, n, rays = meas.shape[0], meas.shape[1], meas.shape[2] - 5
+    size = scale * torch.rand(B, 1, 1)
+    shift, edge, turn = p * size * torch.randn(B, n, 2), p * size * torch.randn(B, n, 2), h * size[..., 0] * torch.randn(B, n)
+    a = torch.arange(rays) * 2 * math.pi / rays
+    c, s, cos, sin = torch.cos(turn), torch.sin(turn), meas[..., 2], meas[..., 3]
+    out = torch.cat([meas[..., :2] + shift, (cos * c - sin * s)[..., None], (sin * c + cos * s)[..., None], meas[..., 4:5],
+                     meas[..., 5:] + edge @ torch.stack([torch.cos(a), torch.sin(a)])], -1)
+    return torch.where(meas[..., 4:5] > 0, out, meas)
+
+
 class Data:
-    def __init__(self, files, first=False):
+    def __init__(self, files, errors=False):
+        self.errors = errors
         parts = [np.load(f) for f in files]
         self.kinds, off = [], 0
         keys = ("shape", "rest", "rel", "dist", "maps", "act", "clear")
@@ -53,6 +70,8 @@ class Data:
         for a in (geo[:, :, 0:2], geo[:, :, 3:5], eff[:, :, 0:2]):
             x, y = a[..., 0].clone(), a[..., 1].clone()
             a[..., 0], a[..., 1] = cs * x - sn * y, sn * x + cs * y
+        if self.errors:
+            meas = wrong(meas)
         geo[:, :, :3] /= 0.1
         eff[:, :, :2] /= 0.1
         b = len(idx)
@@ -85,6 +104,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--init")
     ap.add_argument("--measured", action="store_true", help="the measurement of the shape as an input")
+    ap.add_argument("--errors", action="store_true")
     ap.add_argument("--epochs", type=float, default=8)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch", type=int, default=256)
@@ -93,7 +113,7 @@ def main():
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)
-    data = Data(a.files)
+    data = Data(a.files, a.errors)
     train, val = np.flatnonzero(~data.val), torch.as_tensor(np.flatnonzero(data.val))
     net = load_net(a.init) if a.init else SpinNet(measured=a.measured)
     print(f"{len(train)} examples, {len(val)} held back, {sum(p.numel() for p in net.parameters())} weights", flush=True)

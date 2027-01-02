@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8j done (2027-01-01). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8k done (2027-01-02). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -620,14 +620,69 @@ Driving with more space:
 - **Position and floor are uncritical.** The robot looks again after every spin, so errors do not add up. Most of a position error that changes at every look
   averages out.
 - **With strong errors the network is clearly better than the planner** (29 against 14 of 40, with own sensors 24 against 4), although it was
-  never trained with errors. A likely reason: the planner trusts a wrong table and can repeat the same useless spin, while the network
-  draws among several good ones. Not checked separately.
+  never trained with errors. It is not the drawing among several spins: with always the most likely spin it
+  reaches 31/40 (4.16). Why it copes better is open.
 - **Correcting the table while driving** (`--learn`: after every spin the robot averages in what it saw) helps when only the
   measurement is wrong: 3 cm / 12° network 33 to 38, planner 22 to 32; 6 cm / 25° network 19 to 30, planner 5 to 16 of 40. With all strong
   errors it changes nothing (29 and 14), because the robot then sees the effect of a spin no better than it knew it.
 - Not covered: play in the gears, a robot that gets stuck for good or has to recover its shape (counted as failed here), slopes and steps, delays.
   A run counts as reached when the robot truly comes within 10 cm of the goal.
 - At 40 runs differences of up to about 6 are within chance.
+
+### 4.16 The network trained with errors
+
+`train/teach_data.py --errors`, `train/teach_net.py --errors`, `train/spin_nav.py --recover`; model `any_errors.pt`, results in
+`sim/runs/shapes/teach/eval/errors_trained/`.
+
+The same 291 shapes, walls, planned trips and network as in 4.14, trained from scratch. The planner that gives the answers knows the true
+position and the true effect of every spin; the network sees both wrong, by anything from nothing to 1.5 times the strong errors of 4.15.
+Servo errors are not part of the training. All tests: gap of 30 cm, choices sampled (temperature 0.5), 1 mm between the wedges when there are errors.
+
+**First result: better decisions, but a robot that jams stays jammed.** Strong errors, two shapes of 4.15 / 11 more unseen shapes:
+
+| | New network | Old network | Planner |
+|---|---|---|---|
+| two shapes of 4.15 | 55/80 | 54/80 | 30/80 |
+| 11 more unseen shapes | 138/220 | 112/220 | 87/220 |
+
+Of the new network's 107 failures 65 were robots stuck in the middle of a spin, where the test used to end. So the robot got a routine
+(`--recover`): wind the joint back either way round; if that is blocked, move another joint by a quarter turn to make room, try again, put the other joint back.
+Up to 8 tries, all counted in the 200 moves.
+
+**With this routine for all three**, strong errors:
+
+| Shape | New network | Old network | Planner |
+|---|---|---|---|
+| 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3 (in the training) | 34/40 | 26/40 | 14/40 |
+| 3L1-6L3-7R1-11L1-12L1 | 36/40 | 30/40 | 18/40 |
+| 1R2-5R2 | 20/20 | 17/20 | 14/20 |
+| 4L2-5L2-5R2-11L2 | 20/20 | 14/20 | 10/20 |
+| 4L3-4R1-9R3-11L3 | 20/20 | 17/20 | 11/20 |
+| 3L2-9L2-11L2 | 17/20 | 9/20 | 6/20 |
+| 2R1-6R3-8R3-12L3 | 16/20 | 8/20 | 9/20 |
+| 3R2-9R2-12R2 | 14/20 | 13/20 | 12/20 |
+| 2L3-5R1-6L1-6R3-8R1-10L3-10R3-11R1-12R1 | 14/20 | 12/20 | 8/20 |
+| 2R3-3R3-5L1-6L1-7R3-8R3-10L1-11L1-12R3 | 12/20 | 11/20 | 9/20 |
+| 5L1-6R3-11R3 | 12/20 | 9/20 | 9/20 |
+| U (5R2-8L2) | 11/20 | 11/20 | 7/20 |
+| C (3L2-6R2-9L2) | 4/20 | 5/20 | 2/20 |
+| **Together** | **230/300 (77 %)** | **182/300 (61 %)** | **129/300 (43 %)** |
+
+Other tests of the new network:
+
+| Test | New network | Old network | Planner |
+|---|---|---|---|
+| no errors, 12 unseen shapes | 226/240 | 224/240 | see 4.14 |
+| no errors, two shapes of 4.15 | 39/40 | 38/40 | 39/40 |
+| only the measurement wrong, 6 cm / 25° | 36/40 | 19/40 | 5/40 |
+| all together, mild | 38/40 | 34/40 | 37/40 |
+| strong, own sensors, with the routine | 30/40 | not run | 5/40 |
+
+- **Training with errors helps, and costs nothing when there are none.** On paper it picks the planner's spin less often with exact values (49 % against 59 %
+  on unseen shapes), but it drives through just as many gaps.
+- **The routine matters as much for the new network** (193 to 230 of 300), less for the other two (166 to 182, 117 to 129), which more often run out of moves.
+- **The shape still decides.** Three unseen shapes pass 20/20, the C only 4/20: it runs out of moves, in many runs after many blocked spins.
+- One training run. The difference between the networks over all 300 runs is far beyond chance; for a single shape it often is not.
 
 ## 5. Benchmark harness
 
@@ -665,13 +720,14 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8h ✓ | Network taught by the planner, generalization to new obstacles and shapes | section 4.13: new obstacles as good as the planner; unseen shapes 40, 37, 29, 15 of 40 |
 | 8i ✓ | One network for any base shape | section 4.14: 12 unseen shapes, 302/320 with a measurement of the shape, 237/320 without, planner 312/320 |
 | 8j ✓ | Realistic errors | section 4.15: needs 1-2 mm between the wedges; then with all strong errors network 29/40, planner 14/40 |
+| 8k ✓ | Network trained with errors, routine against jams | section 4.16: strong errors, 13 shapes: new network 230/300, old 182/300, planner 129/300 |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
 - 2026-12-31 (Marcus): teach a network with the planner and see how well it generalizes (section 4.13).
 - 2027-01-01 (Marcus): one network for any base shape, with more shapes and with a short measurement (section 4.14).
-- 2027-01-01 (Marcus): test with realistic errors (section 4.15).
+- 2027-01-01 (Marcus): test with realistic errors (section 4.15), then train the network with them (section 4.16).
 - 2026-12-30 (Marcus): the new shapes at walls and gaps next (section 4.12).
 - 2026-12-29 (Marcus): search for better base shapes, including the named ones, then RL from the best (section 4.10).
 - 2026-12-29 (Marcus): the robot has to find the gap by sensing (section 4.9).
@@ -686,5 +742,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: train the network with errors, since it already beats the planner there without having seen any. Alternatives: T3, pushing
-  a box; checking the wedge design for a real robot (space, servo size, weight) in the simulation.
+- **Q1: Next?** Recommended: T3, pushing a box, with errors switched on, because getting around now works well enough to do something with
+  it. Alternatives: search for the base shape that copes best with errors; checking the wedge design for a real robot (space, servo size, weight).

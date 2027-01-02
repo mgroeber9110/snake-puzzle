@@ -5,7 +5,10 @@ robot, like after a few looks with its own sensors; the planner and the network 
 Every plan gives several examples, one per position along the way. With --driver the positions come from
 runs of a trained network instead (it makes other mistakes than the planner), still labelled by the planner.
 
-    python train/teach_data.py --shapes S1 S2 ... --plans 5000 --seed 0 --out /tmp/d0.npz [--layouts gap] [--driver net.pt]
+With --errors the network sees the position and heading wrong, by up to 1.5 times the "strong" errors of errors.py (the
+size is drawn for every plan); the planner that gives the answer knows the true ones (section 4.16).
+
+    python train/teach_data.py --shapes S1 S2 ... --plans 5000 --seed 0 --out /tmp/d0.npz [--errors] [--layouts gap] [--driver net.pt]
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ import time
 
 import numpy as np
 
+from rubiksnake.errors import LEVELS
 from rubiksnake.imitate import RAYS, SpinDriver, load_net, measurement, patches
 from rubiksnake.spins import Clearance, plan
 
@@ -99,6 +103,7 @@ def main():
     ap.add_argument("--layouts", nargs="+", default=["gap", "gap", "gap", "open"])
     ap.add_argument("--gaps", type=float, nargs=2, default=(0.28, 0.5))
     ap.add_argument("--driver")
+    ap.add_argument("--errors", action="store_true")
     ap.add_argument("--tables", help="folder with tables from spin_tables.py")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True)
@@ -106,6 +111,8 @@ def main():
     import torch
     torch.set_num_threads(1)
     rng = np.random.default_rng(a.seed)
+    err, size = np.random.default_rng([79, a.seed]), 0.0        # own generator: the plans stay the same with and without errors
+    worst = 1.5 * np.array([LEVELS["strong"].pose[i] for i in (0, 0, 1)])
     tables = [load_table(s, a.tables) for s in a.shapes]
     driver = None
     if a.driver:
@@ -121,6 +128,9 @@ def main():
         cl = np.full(2 * len(table.angles), 2, np.uint8)               # 2 = spin not in the table
         for sp in table.spins[k]:
             cl[2 * sp["joint"] + (1 - sp["dir"]) // 2] = clear.at(sp["swept"] @ rot + (x, y)).min() > 0.0
+        if size:
+            x, y, h = (x, y, h) + err.normal(0, 1, 3) * size * worst              # what the network sees
+            hg = math.atan2(goal[1] - y, goal[0] - x)
         rows["shape"].append(i); rows["rest"].append(k); rows["rel"].append(h - hg); rows["dist"].append(math.dist((x, y), goal))
         rows["maps"].append(patches(clear, (x, y), hg)); rows["act"].append(2 * act[0] + (1 - act[1]) // 2)
         rows["clear"].append(cl); rows["reached"].append(ok)
@@ -149,6 +159,7 @@ def main():
         clear = known_map(rng, rects, start)
         pose = (start[0], start[1], h, k)
         done += 1
+        size = err.uniform() if a.errors else 0.0
         if driver is None:
             for _ in range(12):                                         # plan again from a slightly wrong position each time
                 if math.dist(pose[:2], goal) < 0.08:
