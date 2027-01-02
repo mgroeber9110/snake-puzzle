@@ -245,7 +245,7 @@ def plan(table: SpinTable, pose, goal, clear: Clearance, tol=0.08, margin=0.01, 
                 parent[-1] = (me, a)
                 return seq(-1), True
             nx, ny = world[i, -1]
-            ng = g + per_spin
+            ng = g + sp.get("cost", per_spin)
             count += 1
             heapq.heappush(heap, (ng + weight * float(way(np.array([nx, ny]))), count, ng, (nx, ny, h + sp["turn"], sp["rest"]), me, a))
     return (seq(best[1]) if best[1] is not None else []), False

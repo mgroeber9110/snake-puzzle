@@ -1,6 +1,6 @@
 # Draft: Testing the robot on actual tasks
 
-Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8k done (2027-01-02). Builds on `docs/continuous-control.md` (PR #13, merged).
+Status: draft, steps 1-5, 5b, 5c, 8 and 8b-8n done (2027-01-02). Builds on `docs/continuous-control.md` (PR #13, merged).
 
 ## 1. Where we are
 
@@ -684,6 +684,78 @@ Other tests of the new network:
 - **The shape still decides.** Three unseen shapes pass 20/20, the C only 4/20: it runs out of moves, in many runs after many blocked spins.
 - One training run. The difference between the networks over all 300 runs is far beyond chance; for a single shape it often is not.
 
+### 4.17 Changing the base shape on the way
+
+`rubiksnake/shape_change.py`, `train/sill.py`, `train/shape_course.py`; results in `sim/runs/gait/`. No errors, true position known, no learning.
+
+Marcus' question: the robot can take any shape, so does it gain from taking another one for another part of the way?
+
+**One well-chosen shape passes narrower gaps than before.** Planned single-joint spins as in 4.12, 20 runs each (best so far: 20 cm, 35/40):
+
+| Shape | 16 cm | 13 cm | 11.5 cm | 10 cm |
+|---|---|---|---|---|
+| 1R2-5L2-7L2-12R2 | 18 | **20** | 17 | 12 |
+| 3R2-10R2 | 17 | 16 | 17 | not run |
+| 3R2-9R2-12R2 | 19 | 15 | 5 | 6 |
+
+**Changes are cheap.** Between 8 good shapes 462 measured changes work, with 6.3 quarter turns on average (a spin has 4); the robot moves by 8 cm.
+The planner can use them like spins. On paper (12 trips each) that gains nothing at gaps: the best single shape is as short and passes as often, for every width.
+
+**A task where shapes differ: an 8 cm sill** (two cells high). 4R2, 4L2, 3R2 and 5L2-6L2-9R2 get over it in 12 of 12 runs,
+3R2-9R2-12R2 in 1 of 12. At 12 cm no shape is reliable (3 of 12 at best).
+
+**Course with both**: sill, then a wall with a 13 cm gap:
+
+| Shape | Reached | Time |
+|---|---|---|
+| 3R2-9R2-12R2 | 13/40 | |
+| 3R2-9R2-12R2, changing into 3R2 at the sill and back | 37/40 | 212 s |
+| **4R2 (a plain V), no change** | **39/40** | **180 s** |
+| 4L2 / 3R2 | 17/20 / 16/20 | |
+
+- **Changing shape rescues a shape that does not suit a part of the way** (13 to 37 of 40).
+- **It does not beat the right single shape.** For the tasks tried so far there is one: the V. Tasks that pull further apart could still need a change.
+
+### 4.18 Fast gaits
+
+`rubiksnake/gait_env.py`, `gait_table.py`, `gait_steer.py`, `gait_policy.py`; `train/pair_speed.py`, `gait_eval.py`, `gait_teach.py`, `ppo_gait.py`.
+
+So far every quarter turn took 0.5 s plus 0.5 s pause. Here 0.4 s (225° per second) and no pause. All speeds: running for 16 s in a given random direction,
+12 runs. The steering looks three full turns ahead in a table of measured full turns; nothing is learned.
+
+| Shape | One joint at a time | Up to three at once |
+|---|---|---|
+| **3R2** | 11.2 cm/s | **18.8 cm/s** |
+| 4L2 | | 17.9 |
+| 4R2 | 8.6 | 17.4 |
+| 2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3 | 11.3 | 18.1 (slowest run 1.7) |
+| 3L1-6L3-7R1-11L1-12L1 | 15.9 | 15.9 |
+
+With pauses the robot made 4 to 4.5 cm/s. **Turning several joints together helps most where one joint is slow: the plain V becomes as fast as the best shapes.**
+
+**Learning.** PPO with all joints free, or with up to three joints per step, only learned to stand still. So the network first imitates the steering, then PPO goes on from there.
+
+The network copies the steering well: 3R2 18.6 cm/s, 4R2 14.2 (most likely choice). Training from there is still running.
+
+### 4.19 Both together
+
+The course of 4.17 with 2 m of open floor in front of the sill. Over the open floor the robot runs, at the sill it takes single
+turns, behind it the planner takes over. 20 runs each:
+
+| | Reached | Time | of it open floor | sill | wall and goal |
+|---|---|---|---|---|---|
+| 4R2, with pauses | 20 | 229 s | 53 s | 52 s | 125 s |
+| 4R2, no pauses, one joint | 20 | 100 s | 20 s | 26 s | 54 s |
+| 3L1-6L3-7R1-11L1-12L1, no pauses, one joint | 9 | | | | |
+| 3L1-6L3-7R1-11L1-12L1 on the open floor, then changing into 4R2 | 20 | 85 s | 15 s | 22 s | 48 s |
+| **4R2, no pauses, three joints on the open floor** | **20** | **77 s** | 10 s | 19 s | 48 s |
+| 3R2, the same | 20 | 104 s | 10 s | 24 s | 70 s |
+
+- **Running in the open and planning near obstacles works**: a third of the time, no failure.
+- **With one joint at a time changing shape pays off for the first time** (85 s against 100 s). With three joints at once the V is fast itself and the change is no longer needed.
+- Most of the time now goes into the planned part at the wall, which still turns one joint at a time.
+- Everything here assumes exact positions and no errors (4.15). A servo has to turn 90° in 0.4 s, endlessly in one direction.
+
 ## 5. Benchmark harness
 
 `crawl_steer.py` is the start of a shared evaluation: one scenario per task, a fixed seed, success rate, moves,
@@ -721,10 +793,15 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 | 8i ✓ | One network for any base shape | section 4.14: 12 unseen shapes, 302/320 with a measurement of the shape, 237/320 without, planner 312/320 |
 | 8j ✓ | Realistic errors | section 4.15: needs 1-2 mm between the wedges; then with all strong errors network 29/40, planner 14/40 |
 | 8k ✓ | Network trained with errors, routine against jams | section 4.16: strong errors, 13 shapes: new network 230/300, old 182/300, planner 129/300 |
+| 8l ✓ | Changing the base shape on the way | section 4.17: rescues an unsuited shape (13 to 37 of 40), but the V 4R2 does all of it without a change (39/40) |
+| 8m ✓ | Fast gaits: no pauses, several joints at once | section 4.18: V shapes 17-19 cm/s in any direction, before 4 |
+| 8n ✓ | Run in the open, plan near obstacles | section 4.19: sill and 13 cm gap 20/20 in 77 s, before 229 s |
 | 9 | T4 gap/tunnel | to be specified after step 6 |
 
 ## 8. Decisions
 
+- 2027-01-02 (Marcus): try whether changing the base shape on the way gains anything (section 4.17); train fast gaits with all joints free,
+  then switch to planned single joints from a known shape near corners and gaps (sections 4.18, 4.19).
 - 2026-12-31 (Marcus): teach a network with the planner and see how well it generalizes (section 4.13).
 - 2027-01-01 (Marcus): one network for any base shape, with more shapes and with a short measurement (section 4.14).
 - 2027-01-01 (Marcus): test with realistic errors (section 4.15), then train the network with them (section 4.16).
@@ -742,5 +819,5 @@ crawling gaits of section 3 are real. This is only worth it if a physical robot 
 
 ## 9. Open questions
 
-- **Q1: Next?** Recommended: T3, pushing a box, with errors switched on, because getting around now works well enough to do something with
-  it. Alternatives: search for the base shape that copes best with errors; checking the wedge design for a real robot (space, servo size, weight).
+- **Q1: Next?** Recommended: T3, pushing a box, with errors switched on, with the V 4R2, because getting around now works well enough to do
+  something with it. Alternatives: the fast gaits with errors switched on; several joints at once for the planner at walls too; search for the base shape that copes best with errors; checking the wedge design for a real robot (space, servo size, weight).

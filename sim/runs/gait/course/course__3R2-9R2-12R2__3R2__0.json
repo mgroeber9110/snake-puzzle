@@ -1,0 +1,302 @@
+[
+{
+"episode": 0,
+"reached": true,
+"moves": 172,
+"sim_s": 178.7,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 16.6,
+"behind": 62.4
+}
+},
+{
+"episode": 1,
+"reached": true,
+"moves": 236,
+"sim_s": 245.1,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 95.6
+}
+},
+{
+"episode": 2,
+"reached": true,
+"moves": 200,
+"sim_s": 207.7,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.4,
+"behind": 83.1
+}
+},
+{
+"episode": 3,
+"reached": true,
+"moves": 172,
+"sim_s": 178.7,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 70.7
+}
+},
+{
+"episode": 4,
+"reached": true,
+"moves": 236,
+"sim_s": 245.2,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 16.6,
+"behind": 157.9
+}
+},
+{
+"episode": 5,
+"reached": true,
+"moves": 272,
+"sim_s": 282.5,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 8.3,
+"behind": 141.4
+}
+},
+{
+"episode": 6,
+"reached": true,
+"moves": 260,
+"sim_s": 269.9,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 49.9
+}
+},
+{
+"episode": 7,
+"reached": true,
+"moves": 172,
+"sim_s": 178.7,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 16.6,
+"behind": 91.5
+}
+},
+{
+"episode": 8,
+"reached": true,
+"moves": 260,
+"sim_s": 270.1,
+"lost": false,
+"changes": 6,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 145.5
+}
+},
+{
+"episode": 9,
+"reached": true,
+"moves": 196,
+"sim_s": 204.4,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 8.3,
+"behind": 62.4
+}
+},
+{
+"episode": 10,
+"reached": true,
+"moves": 260,
+"sim_s": 270.1,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 120.6
+}
+},
+{
+"episode": 11,
+"reached": true,
+"moves": 220,
+"sim_s": 228.4,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 8.3,
+"behind": 74.8
+}
+},
+{
+"episode": 12,
+"reached": true,
+"moves": 244,
+"sim_s": 253.5,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 8.3,
+"behind": 112.3
+}
+},
+{
+"episode": 13,
+"reached": true,
+"moves": 252,
+"sim_s": 261.8,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 8.3,
+"behind": 87.3
+}
+},
+{
+"episode": 14,
+"reached": true,
+"moves": 204,
+"sim_s": 212.0,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 8.4,
+"behind": 83.2
+}
+},
+{
+"episode": 15,
+"reached": true,
+"moves": 168,
+"sim_s": 174.5,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 91.4
+}
+},
+{
+"episode": 16,
+"reached": true,
+"moves": 176,
+"sim_s": 182.8,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 74.8
+}
+},
+{
+"episode": 17,
+"reached": true,
+"moves": 144,
+"sim_s": 149.6,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 8.3,
+"behind": 74.8
+}
+},
+{
+"episode": 18,
+"reached": true,
+"moves": 232,
+"sim_s": 240.9,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 12.5,
+"behind": 66.5
+}
+},
+{
+"episode": 19,
+"reached": false,
+"moves": 302,
+"sim_s": 313.6,
+"lost": false,
+"changes": 2,
+"over_sill": true,
+"through": true,
+"zones": {
+"open": 0.0,
+"sill": 16.6,
+"behind": 74.8
+}
+}
+]
