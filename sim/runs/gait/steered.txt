@@ -1,0 +1,4 @@
+3L1-6L3-7R1-11L1-12L1                         along  15.9 cm/s (slowest 7.8)  sideways 3.1  broken 0/12  jams 0.0  joints turning 2.9
+3R2                                           along  18.8 cm/s (slowest 17.2)  sideways 3.5  broken 0/12  jams 0.0  joints turning 3.0
+2L3-2R1-7L3-7R1-8L1-9R3-11L3-11R1-12R3        along  18.1 cm/s (slowest 1.7)  sideways 2.3  broken 0/12  jams 0.5  joints turning 3.0
+4L2                                           along  17.9 cm/s (slowest 15.2)  sideways 1.3  broken 0/12  jams 0.0  joints turning 3.0

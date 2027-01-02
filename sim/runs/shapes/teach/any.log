@@ -1,0 +1,14 @@
+633918 examples, 33366 held back, 1055428 weights
+1031/12381  244 s  held back: loss 2.174  first choice 0.38  first three 0.61  touches or fails 0.185
+2062/12381  486 s  held back: loss 1.973  first choice 0.43  first three 0.68  touches or fails 0.171
+3093/12381  707 s  held back: loss 1.802  first choice 0.46  first three 0.72  touches or fails 0.160
+4124/12381  956 s  held back: loss 1.696  first choice 0.50  first three 0.75  touches or fails 0.144
+5155/12381  1184 s  held back: loss 1.607  first choice 0.51  first three 0.76  touches or fails 0.135
+6186/12381  1427 s  held back: loss 1.582  first choice 0.52  first three 0.77  touches or fails 0.118
+7217/12381  1667 s  held back: loss 1.523  first choice 0.54  first three 0.79  touches or fails 0.117
+8248/12381  1895 s  held back: loss 1.485  first choice 0.55  first three 0.79  touches or fails 0.116
+9279/12381  2146 s  held back: loss 1.459  first choice 0.55  first three 0.81  touches or fails 0.114
+10310/12381  2380 s  held back: loss 1.441  first choice 0.56  first three 0.81  touches or fails 0.112
+11341/12381  2605 s  held back: loss 1.424  first choice 0.56  first three 0.81  touches or fails 0.110
+12372/12381  2836 s  held back: loss 1.420  first choice 0.57  first three 0.81  touches or fails 0.110
+held back: loss 1.367  first choice 0.58  first three 0.83  touches or fails 0.099

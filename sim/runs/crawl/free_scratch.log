@@ -1,0 +1,64 @@
+   1024 steps  success 0.27  end dist  37.1 cm  len  62.7  rescue 0.13  58 s
+   2048 steps  success 0.18  end dist  38.8 cm  len  70.3  rescue 0.07  120 s
+   3072 steps  success 0.16  end dist  40.1 cm  len  71.1  rescue 0.05  183 s
+   4096 steps  success 0.18  end dist  38.7 cm  len  71.1  rescue 0.04  244 s
+   5120 steps  success 0.22  end dist  37.2 cm  len  67.8  rescue 0.05  301 s
+   6144 steps  success 0.20  end dist  37.3 cm  len  67.2  rescue 0.07  358 s
+   7168 steps  success 0.19  end dist  37.5 cm  len  67.6  rescue 0.07  419 s
+   8192 steps  success 0.18  end dist  37.3 cm  len  67.8  rescue 0.07  478 s
+   9216 steps  success 0.19  end dist  36.9 cm  len  68.0  rescue 0.06  539 s
+  10240 steps  success 0.18  end dist  37.1 cm  len  68.2  rescue 0.07  598 s
+  11264 steps  success 0.19  end dist  36.9 cm  len  67.5  rescue 0.07  660 s
+  12288 steps  success 0.20  end dist  36.5 cm  len  66.8  rescue 0.07  718 s
+  13312 steps  success 0.20  end dist  37.1 cm  len  67.3  rescue 0.07  775 s
+  14336 steps  success 0.20  end dist  36.8 cm  len  67.8  rescue 0.06  831 s
+  15360 steps  success 0.20  end dist  36.5 cm  len  67.3  rescue 0.07  889 s
+  16384 steps  success 0.20  end dist  36.5 cm  len  67.0  rescue 0.07  951 s
+  17408 steps  success 0.19  end dist  36.9 cm  len  66.8  rescue 0.09  1008 s
+  18432 steps  success 0.19  end dist  37.2 cm  len  67.5  rescue 0.08  1063 s
+  19456 steps  success 0.18  end dist  37.9 cm  len  68.3  rescue 0.08  1136 s
+  20480 steps  success 0.18  end dist  38.1 cm  len  69.2  rescue 0.07  1204 s
+  21504 steps  success 0.18  end dist  37.9 cm  len  68.5  rescue 0.07  1288 s
+  22528 steps  success 0.18  end dist  38.3 cm  len  68.7  rescue 0.08  1375 s
+  23552 steps  success 0.18  end dist  38.0 cm  len  68.8  rescue 0.07  1463 s
+  24576 steps  success 0.20  end dist  38.0 cm  len  68.7  rescue 0.07  1554 s
+Process ForkServerProcess-1:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/stable_baselines3/common/vec_env/subproc_vec_env.py", line 43, in _worker
+    remote.send((observation, reward, done, info, reset_info))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 211, in send
+    self._send_bytes(_ForkingPickler.dumps(obj))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+    self._send(header + buf)
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+    n = write(self._handle, buf)
+BrokenPipeError: [Errno 32] Broken pipe
+Process ForkServerProcess-2:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 313, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/stable_baselines3/common/vec_env/subproc_vec_env.py", line 43, in _worker
+    remote.send((observation, reward, done, info, reset_info))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 211, in send
+    self._send_bytes(_ForkingPickler.dumps(obj))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 432, in _send_bytes
+    self._send(header + buf)
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/connection.py", line 389, in _send
+    n = write(self._handle, buf)
+BrokenPipeError: [Errno 32] Broken pipe

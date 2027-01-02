@@ -6,6 +6,7 @@
     <meta name="description" content="The Rubik's Snake as a robot lying on the floor: replay of the physics simulation (MuJoCo) while the trained network reaches a shape.">
     <link rel="canonical" href="https://www.mgroeber.de/misc/snake6.html"/>
     <title>Rubik's Snake robot (physics replay)</title>
+    <meta name="claude:search" content="3D viewer that replays recorded physics simulations of a Rubik's Snake robot: folding into shapes, crawling to a goal, passing gaps in walls, driving around a box. Pick a run from the list, pause, scrub, change the speed, and orbit the camera. Dark page with a control panel over the 3D scene.">
     <style>
         body { margin: 0; overflow: hidden; background-color: #1a1a1a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         #canvas-container { width: 100vw; height: 100vh; }
@@ -27,6 +28,15 @@
         #info .bad { color: #f87171; font-weight: bold; }
         #info .warn { color: #fbbf24; }
         #log { font-family: monospace; font-size: 0.75rem; color: #aaa; margin-top: 8px; max-height: 160px; overflow-y: auto; white-space: pre; }
+        #more { display: none; }
+        @media (max-width: 700px) {
+            #ui { top: auto; bottom: 0; left: 0; right: 0; max-width: none; max-height: 75vh; padding: 10px 14px; border-radius: 12px 12px 0 0; }
+            #more { display: inline-block; margin-left: auto; background: #444; }
+            #ui:not(.open) :is(h1, p, label[for], input[type=file], #log) { display: none; }
+            #ui:not(.open) #info { max-height: 4.6em; overflow-y: auto; margin-top: 6px; }
+            select { font-size: 16px; }
+            button { min-height: 40px; }
+        }
         .tick { color: #4ade80; } .cross { color: #f87171; }
     </style>
 </head>
@@ -34,12 +44,35 @@
     <div id="canvas-container"></div>
     <div id="ui">
         <h1>Rubik's Snake robot</h1>
-        <p>The snake as a robot lying free on the floor: 4&nbsp;cm cells, 50&nbsp;g per wedge, servos with a stall torque of 1.5&nbsp;N&nbsp;m. The trained network picks the moves, MuJoCo simulates how the robot carries them out.</p>
+        <p>The snake as a robot lying free on the floor: 4&nbsp;cm cells, 50&nbsp;g per wedge, servos with a stall torque of 1.5&nbsp;N&nbsp;m. The trained network (shapes) or a scripted controller (crawling) picks the moves, MuJoCo simulates how the robot carries them out.</p>
         <label for="select">Recorded run</label>
         <select id="select">
             <option value="replays/robot-ball.json">Ball</option>
             <option value="replays/robot-cobra.json">Cobra</option>
             <option value="replays/robot-snowflake.json">Snowflake</option>
+            <option value="replays/robot-crawl.json">Crawl to a point (arena)</option>
+            <option value="replays/robot-crawl-corner.json">Crawl into a corner</option>
+            <option value="replays/robot-crawl-box.json">Crawl around a box</option>
+            <option value="replays/robot-crawl-corner-U.json">Into a corner, folded into a U</option>
+            <option value="replays/robot-crawl-gap.json">Through a 40 cm gap (stick)</option>
+            <option value="replays/robot-crawl-learned.json">Learned crawl, folded as C</option>
+            <option value="replays/robot-crawl-learned-gap.json">Learned crawl through a 30 cm gap</option>
+            <option value="replays/robot-crawl-gap-sensors.json">Learned crawl through a 30 cm gap, with sensors</option>
+            <option value="replays/robot-crawl-gap-map.json">Finds the gap with its own sensor map</option>
+            <option value="replays/robot-crawl-spin.json">New base shape, single-joint spins (no learning)</option>
+            <option value="replays/robot-crawl-free.json">New base shape, learned crawl, all joints free</option>
+            <option value="replays/robot-nav-gap20.json">New shape through a 20 cm gap, planned spins</option>
+            <option value="replays/robot-nav-gap-sensed.json">New shape finds a 30 cm gap with its own sensors</option>
+            <option value="replays/robot-nav-box.json">New shape around a box, planned spins</option>
+            <option value="replays/robot-net-two-walls.json">Taught network, two walls it never trained on, own sensors</option>
+            <option value="replays/robot-net-new-shape-U.json">Taught network, driving a shape it never saw (U)</option>
+            <option value="replays/robot-net-any-shape.json">One network for any shape, driving one it never saw</option>
+            <option value="replays/robot-errors-jam.json">Realistic errors: crooked robot jams</option>
+            <option value="replays/robot-errors-1mm.json">Same robot and errors, 1 mm between the wedges</option>
+            <option value="replays/robot-errors-trained.json">Trained with errors, frees itself when jammed</option>
+            <option value="replays/robot-gait.json">V shape runs with three joints at once, over a sill, through a gap</option>
+            <option value="replays/robot-shape-change.json">Changes its shape to get over a sill</option>
+            <option value="replays/robot-crawl-learned-stick.json">Learned crawl, starting as the stick</option>
         </select>
         <label for="file">or a file from <code>train/robot_eval.py</code></label>
         <input type="file" id="file" accept=".json,application/json">
@@ -47,6 +80,7 @@
             <button id="play">Pause</button>
             <button id="restart">Restart</button>
             <label class="small" style="margin:0"><input type="checkbox" id="follow" checked> follow</label>
+            <button id="more" aria-expanded="false">More</button>
         </div>
         <div class="row"><span class="small" style="margin:0">time</span><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time"></div>
         <div class="row"><span class="small" style="margin:0">speed</span><input type="range" id="speed" min="0" max="4" step="1" value="2" aria-label="Speed"><span id="speed-label" class="small" style="margin:0">1×</span></div>
@@ -96,7 +130,7 @@
         scene.background = new THREE.Color(0x222222);
         scene.fog = new THREE.Fog(0x222222, 40, 120);
         const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
-        camera.position.set(14, 12, 16);
+        camera.position.set(14, 12, 16).multiplyScalar(innerWidth <= 700 ? 1.8 : 1);
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(innerWidth, innerHeight);
         renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -127,6 +161,61 @@
         grid.rotation.x = Math.PI / 2;
         grid.position.z = 0.005;
         world.add(grid);
+
+        // Task scenery (crawl runs): goal marker, walls of the arena, trail of the centre of mass. Cell units.
+        const scenery = new THREE.Group();
+        world.add(scenery);
+        const trail = { line: null, points: [] };
+        function buildScenery(run) {
+            scenery.clear();
+            trail.points = [];
+            trail.line = null;
+            const c = run.physics?.cell ?? 0.04;
+            if (run.goal) {
+                const r = (run.goal_tolerance ?? 0.1) / c;
+                const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.85, r, 48),
+                    new THREE.MeshBasicMaterial({ color: 0x44dd66, side: THREE.DoubleSide }));
+                ring.position.set(run.goal[0] / c, run.goal[1] / c, 0.02);
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x44dd66 }));
+                pole.rotation.x = Math.PI / 2;
+                pole.position.set(run.goal[0] / c, run.goal[1] / c, 2);
+                scenery.add(ring, pole);
+            }
+            if (run.arena) {
+                const a = run.arena / c, h = 0.15 / c, t = 0.02 / c;
+                const mat = new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 0.8, transparent: true, opacity: 0.6 });
+                for (const [x, y, sx, sy] of [[a + t, 0, 2 * t, 2 * a + 4 * t], [-a - t, 0, 2 * t, 2 * a + 4 * t],
+                                              [0, a + t, 2 * a + 4 * t, 2 * t], [0, -a - t, 2 * a + 4 * t, 2 * t]]) {
+                    const w = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, h), mat);
+                    w.position.set(x, y, h / 2);
+                    w.receiveShadow = true;
+                    scenery.add(w);
+                }
+            }
+            for (const [x, y, hx, hy, h] of run.obstacles ?? []) {
+                const b = new THREE.Mesh(new THREE.BoxGeometry(2 * hx / c, 2 * hy / c, h / c),
+                    new THREE.MeshStandardMaterial({ color: 0xcc9933, roughness: 0.7 }));
+                b.position.set(x / c, y / c, h / c / 2);
+                b.castShadow = b.receiveShadow = true;
+                scenery.add(b);
+            }
+            if (run.goal) {
+                trail.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffcc44 }));
+                scenery.add(trail.line);
+            }
+        }
+        function updateTrail(t) {
+            if (!trail.line) return;
+            // centre of the wedges, sampled every 0.5 s up to time t
+            const fr = state.run.frames, pts = [];
+            const saved = state.centre.clone();
+            for (let s = 0; s <= t; s += 0.5) { pose(lerpFrames(s)); pts.push(new THREE.Vector3(state.centre.x, state.centre.y, 0.05)); }
+            pose(lerpFrames(t));
+            pts.push(new THREE.Vector3(state.centre.x, state.centre.y, 0.05));
+            trail.line.geometry.setFromPoints(pts);
+            state.centre.copy(saved);
+        }
 
         const geo = wedgeGeometry();
         geo.computeVertexNormals();
@@ -205,7 +294,7 @@
             const total = run.frames[run.frames.length - 1][0];
             const finished = state.t >= total;
             const meta = run.meta || {};
-            let html = `<b>${meta.target_name ?? 'run'}</b> · network ${meta.policy ?? '?'}<br>` +
+            let html = `<b>${meta.target_name ?? 'run'}</b> · ${meta.task === 'crawl_to_point' ? 'controller' : 'network'} ${meta.policy ?? '?'}<br>` +
                 `time ${state.t.toFixed(1)} s of ${total.toFixed(1)} s<br>` +
                 `moves tried ${ev.length} of ${run.tried ? run.tried.length : '?'}: ` +
                 `<span class="ok">${done} done</span>` + (failed ? `, <span class="bad">${failed} failed</span>` : '') + '<br>';
@@ -213,6 +302,11 @@
                 (last.done ? '<span class="ok">done</span>' : `<span class="bad">${last.cause}</span>`) + '<br>';
             const resets = state.run.frames.filter((f) => f[4] && f[4].reset && f[0] > 0.01 && f[0] <= state.t).length;
             if (resets) html += `<span class="warn">put down afresh ${resets}×</span><br>`;
+            if (run.goal) {
+                const c = run.physics?.cell ?? 0.04;
+                const d = Math.hypot(state.centre.x * c - run.goal[0], state.centre.y * c - run.goal[1]);
+                html += `distance to goal ${(100 * d).toFixed(0)} cm (wedge centre)<br>`;
+            }
             if (finished) html += meta.success ? '<span class="ok">Target reached.</span>' : '<span class="bad">Target not reached.</span>';
             html += `<br><span class="small" style="display:inline">shape now: ${toNotation(quarterTurns(frame[3])) || '(stick)'}</span>`;
             document.getElementById('info').innerHTML = html;
@@ -233,6 +327,7 @@
             if (!run.frames || !run.frames.length) throw new Error('no frames: record with train/robot_eval.py');
             state.run = run;
             state.cell = run.physics?.cell ?? 0.04;
+            buildScenery(run);
             state.t = 0;
             state.lastEvent = -2;
             state.playing = true;
@@ -281,10 +376,22 @@
             state.speed = SPEEDS[+e.target.value];
             document.getElementById('speed-label').textContent = `${state.speed}×`;
         });
-        addEventListener('resize', () => {
+        // On a phone the panel covers the lower edge: move the picture up into the free part.
+        const panel = document.getElementById('ui');
+        function fit() {
             camera.aspect = innerWidth / innerHeight;
+            const covered = innerWidth <= 700 && !panel.classList.contains('open') ? panel.offsetHeight : 0;
+            if (covered) camera.setViewOffset(innerWidth, innerHeight, 0, covered / 2, innerWidth, innerHeight);
+            else camera.clearViewOffset();
             camera.updateProjectionMatrix();
             renderer.setSize(innerWidth, innerHeight);
+        }
+        addEventListener('resize', fit);
+        new ResizeObserver(fit).observe(panel);
+        document.getElementById('more').addEventListener('click', (e) => {
+            const open = panel.classList.toggle('open');
+            e.target.textContent = open ? 'Less' : 'More';
+            e.target.setAttribute('aria-expanded', open);
         });
 
         const params = new URLSearchParams(location.search);
@@ -313,6 +420,7 @@
             if (state.run) {
                 const total = state.run.frames[state.run.frames.length - 1][0];
                 if (state.playing) state.t = Math.min(total, state.t + dt * state.speed);
+                if (trail.line && Math.floor(state.t * 2) !== trail.last) { trail.last = Math.floor(state.t * 2); updateTrail(state.t); }
                 pose(lerpFrames(state.t));
                 world.updateMatrixWorld();
                 if (document.getElementById('follow').checked) {

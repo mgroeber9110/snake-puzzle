@@ -53,6 +53,8 @@ class PhysicalSnake:
         self.angles = np.zeros(self.num_joints, dtype=np.int64)
         self.time = 0.0
         self.frames: list | None = None    # set to [] to record (time, base pos, base quat, joint angles)
+        self.on_sample = None        # called every sample_every steps, also during moves (onboard sensors)
+        self.sample_every = 50
         self.frame_every = max(1, int(round(1 / (30 * self.p.timestep))))  # 30 frames per second
         self._k = 0
 
@@ -104,6 +106,8 @@ class PhysicalSnake:
         self._k += 1
         if self.frames is not None and self._k % self.frame_every == 0:
             self.record()
+        if self.on_sample is not None and self._k % self.sample_every == 0:
+            self.on_sample()
 
     def record(self, event=None):
         d = self.data
@@ -165,6 +169,7 @@ class PhysicalSnake:
         ramp = max(1, int(round(p.twist_time / p.timestep)))
         steps = int(round(p.time_limit / p.timestep))
         peak = jpeak = drift = pen = 0.0
+        peaks = np.zeros(self.num_joints)
         contact = False
         arrived = False
         k_done = steps
@@ -174,6 +179,7 @@ class PhysicalSnake:
             self._step()
             if k % 5 == 0:
                 tq = np.abs(d.actuator_force)
+                np.maximum(peaks, tq, out=peaks)
                 peak = max(peak, tq.max())
                 jpeak = max(jpeak, tq[joint])
                 drift = max(drift, np.abs(d.qpos[self.jq][others] - hold[others]).max())
@@ -213,7 +219,7 @@ class PhysicalSnake:
         rel = np.einsum("kji,kjl->kil", rot0, self.wedge_rots())
         tilt = float(np.arccos(np.clip((np.trace(rel, axis1=1, axis2=2) - 1) / 2, -1, 1)).min())
         return MoveResult(bool(done), cause, k_done * p.timestep, float(peak), float(jpeak), tilt,
-                          float(drift), bool(contact), self.lifted_wedges(), dict(settle_error=settle_err, penetration=pen))
+                          float(drift), bool(contact), self.lifted_wedges(), dict(settle_error=settle_err, penetration=pen, joint_peaks=peaks))
 
 
 class RobotExecutor:
