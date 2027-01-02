@@ -735,7 +735,18 @@ With pauses the robot made 4 to 4.5 cm/s. **Turning several joints together help
 
 **Learning.** PPO with all joints free, or with up to three joints per step, only learned to stand still. So the network first imitates the steering, then PPO goes on from there.
 
-The network copies the steering well: 3R2 18.6 cm/s, 4R2 14.2 (most likely choice). Training from there is still running.
+Trained on 3R2 and 4R2 (400,000 steps, 27 minutes; model `sim/runs/crawl/gait/fast3.zip`), most likely choice, 24 runs each:
+
+| | 3R2 | slowest run | 4R2 | slowest run |
+|---|---|---|---|---|
+| Steering from the table | 19.3 cm/s | 17.2 | 17.0 | 9.8 |
+| Network after imitation | 18.7 | 10.5 | 13.4 | 0.4 |
+| Network after PPO | 18.6 | 15.0 | 17.6 | 14.3 |
+
+- **PPO removes the weak runs of the imitation and reaches the table, but does not beat it.** The speed during training was still rising slowly at the end.
+- **It finds no new kind of gait**: in all 12 runs checked it is back in the base shape after every fourth step, so it still makes full turns only.
+- **It knows only its two shapes**: 4L2 6.8 cm/s, 3L2 and 5R2 2.2, 2R2 0.8. The table of a new shape takes about 3 minutes to measure in simulation.
+- One training run. An attempt from one-joint turns on four shapes became slower than its start and was stopped after 120,000 steps.
 
 ### 4.19 Both together
 
